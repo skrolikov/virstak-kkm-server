@@ -1,0 +1,51 @@
+{
+	"newVisits": "New Visits",
+	"messages": "Messages",
+	"purchases": "Purchases",
+	"shoppings": "Shoppings",
+
+	"sales": "Sales",
+	"thisWeek": "This Week",
+	"thisMonth": "This Month",
+	"thisYear": "This Year",
+
+	"monday": "Monday",
+	"tuesday": "Tuesday",
+	"wednesday": "Wednesday",
+	"thursday": "Thursday",
+	"friday": "Friday",
+	"saturday": "Saturday",
+	"sunday": "Sunday",
+	"views": "Views",
+	"directAccess": "Direct Access",
+	"emailMarketing": "Email Marketing",
+	"affiliateAdvertise": "Affiliate Advertise",
+	"videoAdvertise": "Video Advertise",
+
+	"salesCategoryProportion": "Sales Category Proportion",
+	"electronics": "Electronics",
+	"homeGoods": "Home Goods",
+	"apparelAccessories": "Apparel Accessories",
+	"foodBeverages": "Food Beverages",
+	"beautySkincare": "Beauty Skincare",
+	"allChannels": "All Channels",
+	"online": "Online",
+	"site": "Site",
+
+	"title": "Панель управления",
+	"stats": {
+		"totalDevices": "Всего устройств",
+		"online": "Онлайн",
+		"offline": "Оффлайн"
+	},
+	"welcome": {
+		"title": "Добро пожаловать в Open KKM Server",
+		"description": "Система управления кассовым оборудованием",
+		"features": {
+			"atol": "Поддержка фискальных регистраторов Atol и Штрих-М",
+			"api": "RESTful API для интеграции",
+			"queue": "Очереди команд для каждого устройства",
+			"history": "История всех операций"
+		}
+	}
+}

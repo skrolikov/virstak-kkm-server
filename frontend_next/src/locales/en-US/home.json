@@ -1,0 +1,51 @@
+{
+	"newVisits": "New Visits",
+	"messages": "Messages",
+	"purchases": "Purchases",
+	"shoppings": "Shoppings",
+
+	"sales": "Sales",
+	"thisWeek": "This Week",
+	"thisMonth": "This Month",
+	"thisYear": "This Year",
+
+	"monday": "Monday",
+	"tuesday": "Tuesday",
+	"wednesday": "Wednesday",
+	"thursday": "Thursday",
+	"friday": "Friday",
+	"saturday": "Saturday",
+	"sunday": "Sunday",
+	"views": "Views",
+	"directAccess": "Direct Access",
+	"emailMarketing": "Email Marketing",
+	"affiliateAdvertise": "Affiliate Advertise",
+	"videoAdvertise": "Video Advertise",
+
+	"salesCategoryProportion": "Sales Category Proportion",
+	"electronics": "Electronics",
+	"homeGoods": "Home Goods",
+	"apparelAccessories": "Apparel Accessories",
+	"foodBeverages": "Food Beverages",
+	"beautySkincare": "Beauty Skincare",
+	"allChannels": "All Channels",
+	"online": "Online",
+	"site": "Site",
+
+	"title": "Dashboard",
+	"stats": {
+		"totalDevices": "Total Devices",
+		"online": "Online",
+		"offline": "Offline"
+	},
+	"welcome": {
+		"title": "Welcome to Open KKM Server",
+		"description": "Cash equipment management system",
+		"features": {
+			"atol": "Atol and Shtrih-M fiscal register support",
+			"api": "RESTful API for integration",
+			"queue": "Command queues for each device",
+			"history": "Complete operation history"
+		}
+	}
+}

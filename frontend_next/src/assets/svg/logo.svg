@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg2"
+   width="437.33334"
+   height="436"
+   viewBox="0 0 437.33334 436"
+   sodipodi:docname="logo-sign.svg"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs6">
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath18">
+      <path
+         d="M 0,0 H 328 V 327 H 0 Z"
+         id="path16" />
+    </clipPath>
+  </defs>
+  <sodipodi:namedview
+     id="namedview4"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="2.1639908"
+     inkscape:cx="214.1876"
+     inkscape:cy="278.42077"
+     inkscape:window-width="3840"
+     inkscape:window-height="2126"
+     inkscape:window-x="2869"
+     inkscape:window-y="-11"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g8" />
+  <g
+     id="g8"
+     inkscape:groupmode="layer"
+     inkscape:label="VLAPP logotype sign"
+     transform="matrix(1.3333333,0,0,-1.3333333,0,436)">
+    <ellipse
+       style="display:inline;fill:#01286b;fill-opacity:1;stroke-width:1.07118"
+       id="path1"
+       cx="164.2798"
+       cy="-163.75995"
+       transform="scale(1,-1)"
+       rx="161.85376"
+       ry="161.50716" />
+    <path
+       d="M 0,0 H 328 V 327 H 0 Z"
+       style="display:none;fill:#01286b;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path10" />
+    <g
+       id="g12"
+       style="display:inline"
+       transform="translate(-3,-1.5)">
+      <g
+         id="g14"
+         clip-path="url(#clipPath18)"
+         style="display:inline">
+        <g
+           id="g20"
+           transform="translate(166.12,273.9634)">
+          <path
+             d="m 0,0 h 3.828 c 5.185,0 10.157,-2.061 13.824,-5.73 3.666,-3.669 5.726,-8.646 5.726,-13.835 v -73.072 c 0,-4.689 -1.861,-9.185 -5.174,-12.501 -3.313,-3.315 -7.807,-5.178 -12.492,-5.178 h -7.066 c -4.686,0 -9.179,1.863 -12.492,5.178 -3.313,3.316 -5.175,7.812 -5.175,12.501 v 73.013 c -0.017,5.109 1.963,10.021 5.517,13.688 C -9.949,-2.269 -5.103,-0.139 0,0"
+             style="fill:#ffffff;fill-opacity:1;fill-rule:nonzero;stroke:none"
+             id="path22" />
+        </g>
+        <g
+           id="g24"
+           transform="translate(229.777,218.393)"
+           style="display:inline">
+          <path
+             d="m 0,0 c -1.332,-2.863 -1.943,-6.01 -1.778,-9.163 0.164,-3.154 1.098,-6.22 2.72,-8.929 7.922,-13.34 11.349,-28.876 9.775,-44.315 C 9.614,-73.235 6.099,-83.679 0.432,-92.97 c -5.667,-9.29 -13.343,-17.192 -22.464,-23.123 -9.12,-5.931 -19.452,-9.741 -30.237,-11.15 -10.786,-1.409 -21.75,-0.381 -32.086,3.008 -10.336,3.389 -19.782,9.054 -27.643,16.577 -7.861,7.523 -13.936,16.714 -17.78,26.896 -3.845,10.183 -5.359,21.098 -4.433,31.943 0.926,10.845 4.268,21.345 9.783,30.727 1.646,2.699 2.599,5.763 2.773,8.92 0.175,3.157 -0.434,6.308 -1.772,9.172 -1.487,3.07 -3.781,5.678 -6.635,7.543 -2.855,1.866 -6.163,2.918 -9.57,3.046 -3.407,0.127 -6.785,-0.676 -9.77,-2.324 -2.986,-1.647 -5.468,-4.077 -7.179,-7.028 -9.936,-16.764 -15.261,-35.861 -15.435,-55.352 -0.173,-19.49 4.811,-38.679 14.446,-55.618 9.636,-16.939 23.58,-31.024 40.416,-40.825 16.836,-9.8 35.964,-14.967 55.441,-14.975 19.496,-0.012 38.648,5.148 55.503,14.954 16.855,9.807 30.811,23.909 40.447,40.871 9.635,16.961 14.606,36.176 14.406,55.686 -0.201,19.51 -5.566,38.618 -15.549,55.377 -1.725,2.931 -4.214,5.339 -7.199,6.966 -2.986,1.627 -6.357,2.413 -9.754,2.274 C 12.745,10.456 9.449,9.397 6.607,7.531 3.764,5.665 1.481,3.062 0,0"
+             style="fill:#ffffff;fill-opacity:1;fill-rule:nonzero;stroke:none"
+             id="path26" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

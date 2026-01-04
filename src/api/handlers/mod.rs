@@ -1,0 +1,9 @@
+pub mod auth;
+pub mod dashboard;
+pub mod device_types;
+pub mod devices;
+pub mod devices_test;
+pub mod commands;
+pub mod operations;
+pub mod users;
+pub mod settings;

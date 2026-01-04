@@ -1,0 +1,63 @@
+{
+	"settings": {
+		"title": "Server Settings",
+		"fields": {
+			"host": "Server IP address",
+			"port": "Server port",
+			"command_timeout": "Command timeout (seconds)"
+		},
+		"validation": {
+			"host": "Enter IP address",
+			"port": "Enter port",
+			"timeout": "Enter timeout"
+		},
+		"save": "Save",
+		"success": {
+			"saved": "Settings saved"
+		},
+		"error": {
+			"load": "Error loading settings",
+			"save": "Error saving settings"
+		}
+	},
+	"users": {
+		"title": "Users",
+		"description": "User management and device access control",
+		"add_user": "Add User",
+		"total": "Total users",
+		"confirm": {
+			"delete": "Delete user?",
+			"delete_desc": "This action cannot be undone"
+		},
+		"success": {
+			"deleted": "User deleted"
+		},
+		"error": {
+			"load": "Error loading users",
+			"delete": "Error deleting user"
+		},
+		"table": {
+			"username": "Username",
+			"email": "Email",
+			"role": "Role",
+			"devices": "Available Devices",
+			"status": "Status",
+			"actions": "Actions"
+		},
+		"roles": {
+			"admin": "Administrator",
+			"operator": "Operator"
+		},
+		"status": {
+			"active": "Active",
+			"inactive": "Inactive"
+		},
+		"admin_all_devices": "Administrator has access to all devices",
+		"all_devices": "All devices",
+		"no_devices": "No access",
+		"access_to": "Access to",
+		"devices_count": "device(s)",
+		"device": "device",
+		"devices": "devices"
+	}
+}

@@ -1,0 +1,77 @@
+[package]
+name = "open-kkm-server"
+version = "0.1.0"
+edition = "2021"
+authors = ["OpenKKM Team"]
+description = "Windows Service for managing cash register equipment"
+
+[dependencies]
+# Web Framework
+axum = { version = "0.7", features = ["macros"] }
+tokio = { version = "1.35", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["fs", "cors", "trace"] }
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-native-tls", "sqlite", "chrono", "uuid"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Authentication
+jsonwebtoken = "9.2"
+bcrypt = "0.15"
+
+# UUID and DateTime
+uuid = { version = "1.6", features = ["serde", "v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Windows specific
+windows-service = "0.6"
+tray-item = "0.10"
+open = "5.0"
+winreg = "0.52"
+
+# FFI for drivers
+libloading = "0.8"
+
+# Serial ports
+serialport = "4.3"
+
+# Async traits
+async-trait = "0.1"
+
+# HTTP client (for testing)
+reqwest = { version = "0.11", features = ["json"] }
+
+# Random
+rand = "0.8"
+
+# Configuration
+config = "0.14"
+dotenv = "0.15"
+
+# OpenAPI / Swagger
+utoipa = { version = "4.2", features = ["axum_extras", "chrono", "uuid"] }
+utoipa-swagger-ui = { version = "6.0", features = ["axum"] }
+
+[dev-dependencies]
+tokio-test = "0.4"
+
+[[bin]]
+name = "open-kkm-server"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,70 @@
+{
+	"title": "Users",
+	"description": "User management and device access control",
+	"add_user": "Add User",
+	"total": "Total users",
+	"confirm": {
+		"delete": "Delete user?",
+		"delete_desc": "This action cannot be undone"
+	},
+	"success": {
+		"deleted": "User deleted"
+	},
+	"error": {
+		"load": "Error loading users",
+		"delete": "Error deleting user"
+	},
+	"table": {
+		"username": "Username",
+		"email": "Email",
+		"role": "Role",
+		"devices": "Available Devices",
+		"status": "Status",
+		"actions": "Actions"
+	},
+	"roles": {
+		"admin": "Administrator",
+		"operator": "Operator"
+	},
+	"status": {
+		"active": "Active",
+		"inactive": "Inactive"
+	},
+	"admin_all_devices": "Administrator has access to all devices",
+	"all_devices": "All devices",
+	"no_devices": "No access",
+	"access_to": "Access to",
+	"devices_count": "device(s)",
+	"device": "device",
+	"devices": "devices",
+	"edit_user": "Edit User",
+	"create_user": "Create User",
+	"validation": {
+		"username_required": "Username is required",
+		"username_min": "Username must be at least 3 characters",
+		"password_required": "Password is required",
+		"password_min": "Password must be at least 6 characters",
+		"email_invalid": "Invalid email format",
+		"role_required": "Role is required"
+	},
+	"placeholder": {
+		"username": "Enter username",
+		"password": "Enter password",
+		"email": "Enter email (optional)",
+		"role": "Select role"
+	},
+	"role_desc": {
+		"operator": "Can operate assigned devices",
+		"admin": "Full access to all devices and system"
+	},
+	"success": {
+		"created": "User created",
+		"updated": "User updated"
+	},
+	"error": {
+		"save": "Error saving user",
+		"load": "Error loading user"
+	},
+	"devices_help": "Select devices this user can access",
+	"admin_note": "Administrators have access to all devices automatically"
+}

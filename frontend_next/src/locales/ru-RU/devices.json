@@ -1,0 +1,35 @@
+{
+	"title": "Оборудование",
+	"add_device": "Добавить устройство",
+	"confirm": {
+		"delete": "Удалить устройство?"
+	},
+	"success": {
+		"deleted": "Устройство удалено"
+	},
+	"error": {
+		"load": "Ошибка загрузки устройств",
+		"delete": "Ошибка удаления устройства"
+	},
+	"table": {
+		"name": "Название",
+		"type": "Тип",
+		"protocol": "Протокол",
+		"serial_number": "Серийный номер",
+		"status": "Статус",
+		"actions": "Действия"
+	},
+	"types": {
+		"fiscal_register": "Фискальный регистратор",
+		"acquiring_terminal": "Эквайринг",
+		"customer_display": "Дисплей"
+	},
+	"protocols": {
+		"generic_com": "Generic COM",
+		"generic_usb": "Generic USB"
+	},
+	"status": {
+		"active": "Активен",
+		"inactive": "Неактивен"
+	}
+}

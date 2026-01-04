@@ -1,0 +1,21 @@
+{
+	"title": "Server Settings",
+	"fields": {
+		"host": "Server IP address",
+		"port": "Server port",
+		"command_timeout": "Command timeout (seconds)"
+	},
+	"validation": {
+		"host": "Enter IP address",
+		"port": "Enter port",
+		"timeout": "Enter timeout"
+	},
+	"save": "Save",
+	"success": {
+		"saved": "Settings saved"
+	},
+	"error": {
+		"load": "Error loading settings",
+		"save": "Error saving settings"
+	}
+}
