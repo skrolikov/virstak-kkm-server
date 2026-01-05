@@ -19,8 +19,27 @@ use open_kkm_server::windows_service;
 #[tokio::main]
 async fn main() -> Result<()> {
     // Initialize logging
+    use std::path::PathBuf;
+    use tracing_appender::rolling;
+
+    // Setup file logging
+    let log_dir = if let Ok(program_data) = std::env::var("ProgramData") {
+        // Use ProgramData for Windows services
+        PathBuf::from(program_data).join("OpenKKMServer").join("logs")
+    } else if let Ok(appdata) = std::env::var("APPDATA") {
+        // Fallback to APPDATA for user mode
+        PathBuf::from(appdata).join("OpenKKMServer").join("logs")
+    } else {
+        PathBuf::from("logs")
+    };
+
+    std::fs::create_dir_all(&log_dir)?;
+    let file_appender = rolling::daily(log_dir, "app.log");
+
     let subscriber = FmtSubscriber::builder()
         .with_max_level(Level::INFO)
+        .with_writer(std::io::stdout) // Also log to stdout
+        .with_writer(file_appender)
         .finish();
     tracing::subscriber::set_global_default(subscriber)?;
 

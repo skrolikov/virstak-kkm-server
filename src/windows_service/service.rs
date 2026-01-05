@@ -147,12 +147,30 @@ async fn run_server() -> Result<()> {
 pub fn install_service() -> Result<()> {
     use std::env;
     use windows_service::{
-        service::{ServiceAccess, ServiceErrorControl, ServiceInfo, ServiceStartType},
+        service::{ServiceAccess, ServiceErrorControl, ServiceInfo, ServiceStartType, ServiceState},
         service_manager::{ServiceManager, ServiceManagerAccess},
     };
 
     let manager_access = ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE;
     let service_manager = ServiceManager::local_computer(None::<&str>, manager_access)?;
+
+    // First, try to uninstall existing service if it exists
+    let service_access = ServiceAccess::QUERY_STATUS | ServiceAccess::STOP | ServiceAccess::DELETE;
+    if let Ok(existing_service) = service_manager.open_service(SERVICE_NAME, service_access) {
+        println!("Found existing service, removing it...");
+
+        let service_status = existing_service.query_status()?;
+        if service_status.current_state != ServiceState::Stopped {
+            println!("Stopping existing service...");
+            existing_service.stop()?;
+            // Wait for service to stop
+            std::thread::sleep(Duration::from_secs(2));
+        }
+
+        println!("Deleting existing service...");
+        existing_service.delete()?;
+        println!("Existing service removed.");
+    }
 
     let service_binary_path = env::current_exe()?;
 

@@ -9,44 +9,45 @@ pub mod users;
 pub type DbPool = Pool<Sqlite>;
 
 pub async fn init_database(database_url: &str) -> Result<DbPool> {
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::env;
-    
-    // Get current directory
-    let current_dir = env::current_dir()?;
-    tracing::info!("Current directory: {:?}", current_dir);
-    
-    // Create data directory if not exists
-    let data_dir = current_dir.join("data");
-    std::fs::create_dir_all(&data_dir)?;
-    tracing::info!("Data directory created/exists: {:?}", data_dir);
-    
-    // Also create config and logs directories
-    std::fs::create_dir_all(current_dir.join("config"))?;
-    std::fs::create_dir_all(current_dir.join("logs"))?;
 
     // Extract database file path from URL
-    let db_path = database_url.strip_prefix("sqlite://").unwrap_or("data/database.db");
+    let db_path = database_url.strip_prefix("sqlite://").unwrap_or("data/data.db");
+    
+    // Convert to absolute path if relative
     let full_db_path = if Path::new(db_path).is_absolute() {
         db_path.to_string()
     } else {
-        current_dir.join(db_path).to_string_lossy().to_string()
+        // Use ProgramData for services, APPDATA for user mode, or current dir as fallback
+        let base_dir = if let Ok(program_data) = env::var("ProgramData") {
+            PathBuf::from(program_data).join("OpenKKMServer")
+        } else if let Ok(appdata) = env::var("APPDATA") {
+            PathBuf::from(appdata).join("OpenKKMServer")
+        } else {
+            env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+        };
+        
+        base_dir.join(db_path).to_string_lossy().to_string()
     };
-    
+
     tracing::info!("Database path: {}", full_db_path);
-    
+
     // Get parent directory of database file and ensure it exists
     if let Some(parent) = Path::new(&full_db_path).parent() {
         std::fs::create_dir_all(parent)?;
         tracing::info!("Database parent directory created/exists: {:?}", parent);
     }
 
-    // Construct proper SQLite URL
-    let sqlite_url = if database_url.starts_with("sqlite://") {
-        database_url.to_string()
-    } else {
-        format!("sqlite://{}", full_db_path)
-    };
+    // Create database file if it doesn't exist
+    let db_file_path = Path::new(&full_db_path);
+    if !db_file_path.exists() {
+        std::fs::File::create(db_file_path)?;
+        tracing::info!("Database file created: {:?}", db_file_path);
+    }
+
+    // Construct proper SQLite URL with absolute path
+    let sqlite_url = format!("sqlite://{}", full_db_path);
     
     tracing::info!("Connecting to database: {}", sqlite_url);
 

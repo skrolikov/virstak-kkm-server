@@ -187,7 +187,7 @@ open-kkm-server/
 ## База данных (SQLite)
 
 ### Расположение
-- `data/database.db`
+- `data/data.db`
 
 ### Миграции
 - `migrations/` - SQL файлы миграций

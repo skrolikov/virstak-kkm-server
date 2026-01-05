@@ -6,14 +6,17 @@ pub mod openapi;
 use crate::service::AppState;
 use axum::{
     middleware as axum_middleware,
+    response::{Html, Redirect},
     routing::{get, post, put, delete},
     Router,
 };
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
+use tokio::fs;
 
 pub async fn start_server(state: AppState, host: &str, port: u16) -> anyhow::Result<()> {
     let app = create_router(state);
@@ -96,13 +99,59 @@ fn create_router(state: AppState) -> Router {
     let swagger_router = SwaggerUi::new("/swagger-ui")
         .url("/api-docs/openapi.json", openapi::ApiDoc::openapi());
 
-    // Combine routes
+    // Root redirect to /ui
+    async fn root_redirect() -> Redirect {
+        Redirect::permanent("/ui")
+    }
+
+    // Helper function to get wwwroot path
+    // Try executable directory first (for Windows services), then current directory
+    fn get_wwwroot_path() -> PathBuf {
+        // Try to get path from executable directory (works for Windows services)
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(exe_dir) = exe_path.parent() {
+                let wwwroot = exe_dir.join("wwwroot");
+                if wwwroot.exists() {
+                    return wwwroot;
+                }
+            }
+        }
+        
+        // Fallback to current directory
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join("wwwroot")
+    }
+
+    // Fallback handler for SPA - returns index.html for /ui/* routes
+    async fn spa_fallback() -> Html<String> {
+        let wwwroot_path = get_wwwroot_path().join("index.html");
+        
+        match fs::read_to_string(wwwroot_path).await {
+            Ok(html) => Html(html),
+            Err(_) => Html("<html><body><h1>404 Not Found</h1></body></html>".to_string()),
+        }
+    }
+
+    // UI routes - serve static files with SPA fallback
+    // Note: When using .nest("/ui", ...), requests to /ui/* become /* in the nested router
+    // Use absolute path for wwwroot to ensure files are found regardless of working directory
+    let wwwroot_path = get_wwwroot_path();
+    
+    let ui_routes = Router::new()
+        .nest_service("/", ServeDir::new(wwwroot_path))
+        .fallback(spa_fallback);
+
+    // Combine routes - order matters!
+    // Public routes first, then UI, then protected routes
     Router::new()
+        .route("/", get(root_redirect))
         .merge(swagger_router)
         .merge(public_routes)
+        // Serve frontend at /ui path with SPA fallback (public, no auth required)
+        // Must be before protected_routes to avoid auth middleware
+        .nest("/ui", ui_routes)
         .merge(protected_routes)
-        // Serve static files (frontend)
-        .nest_service("/", ServeDir::new("wwwroot"))
         .layer(cors)
         .with_state(state)
 }
