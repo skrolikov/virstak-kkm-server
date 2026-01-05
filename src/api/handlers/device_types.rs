@@ -72,18 +72,18 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
     let protocols = vec![
         // Fiscal register protocols
         DeviceProtocolInfo {
-            value: "KkmAtol_5".to_string(),
+            value: "atol".to_string(),
             label: "Atol (Платформа 3/5)".to_string(),
             description: "Atol (Платформа 3/5): ККТ (ФФД 1.2)".to_string(),
             category: "fiscal_register".to_string(),
             disabled: false,
         },
         DeviceProtocolInfo {
-            value: "KkmStrihM".to_string(),
+            value: "shtrih_m".to_string(),
             label: "Штрих-М".to_string(),
             description: "Штрих-М: ККТ (ФФД 1.2)".to_string(),
             category: "fiscal_register".to_string(),
-            disabled: true,
+            disabled: false,
         },
         DeviceProtocolInfo {
             value: "Dreamkas".to_string(),
