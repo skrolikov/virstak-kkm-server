@@ -103,6 +103,21 @@ impl QueueManager {
             queue.set_processing(processing);
         }
     }
+
+    pub fn queue_len(&self, device_id: &str) -> usize {
+        self.queues.get(device_id).map(|q| q.len()).unwrap_or(0)
+    }
+
+    pub fn queue_current_command_id(&self, device_id: &str) -> Option<String> {
+        self.queues
+            .get(device_id)
+            .and_then(|q| q.get_current_command().map(|c| c.id.clone()))
+    }
+
+    pub fn set_current_command(&mut self, device_id: &str, command: Option<Command>) {
+        let queue = self.get_or_create_queue(device_id);
+        queue.set_current_command(command);
+    }
 }
 
 impl Default for QueueManager {

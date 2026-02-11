@@ -19,7 +19,7 @@ import { FormModeContext } from "../form-mode-context";
 
 const FORM_INITIAL_VALUES: LoginInfo = {
 	username: "admin",
-	password: "123456789admin",
+	password: "admin",
 };
 
 export function PasswordLogin() {

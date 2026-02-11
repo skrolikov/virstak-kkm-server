@@ -12,9 +12,9 @@ use utoipa::ToSchema;
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct SubmitCommandRequest {
-    /// ID устройства
-    #[schema(example = "device-id-123")]
-    pub device_id: String,
+    /// Код устройства
+    #[schema(example = "kassa-1")]
+    pub device_code: String,
     /// Тип команды (print_receipt, open_shift, close_shift, x_report, z_report)
     #[schema(example = "print_receipt")]
     pub command: String,
@@ -71,11 +71,28 @@ pub async fn submit_command(
     Extension(user): Extension<User>,
     Json(payload): Json<SubmitCommandRequest>,
 ) -> Result<Json<SubmitCommandResponse>> {
+    tracing::info!(
+        "API submit_command request: user_id={}, username={}, device_code={}, command_type={}",
+        user.id,
+        user.username,
+        payload.device_code,
+        payload.command
+    );
 
-    // Validate device exists
-    let _device = crate::db::devices::get_device_by_id(&state.db_pool, &payload.device_id)
+    // Validate device exists by code
+    let device = crate::db::devices::get_device_by_code(&state.db_pool, &payload.device_code)
         .await?
-        .ok_or_else(|| AppError::NotFound("Device not found".to_string()))?;
+        .ok_or_else(|| AppError::NotFound(format!(
+            "Device with code '{}' not found",
+            payload.device_code
+        )))?;
+    tracing::info!(
+        "API submit_command resolved device: device_code={} -> device_id={}, protocol_raw={}, active={}",
+        payload.device_code,
+        device.id,
+        device.protocol,
+        device.is_active
+    );
 
     // Check access permissions
     let user_role = user.get_role();
@@ -91,11 +108,11 @@ pub async fn submit_command(
             // Оператор имеет доступ только к назначенным устройствам
             let user_devices = db_users::get_user_devices(&state.db_pool, &user.id).await?;
             
-            if !user_devices.contains(&payload.device_id) {
+            if !user_devices.contains(&device.id) {
                 tracing::warn!(
-                    "Operator {} attempted to access device {} without permission",
+                    "Operator {} attempted to access device code {} without permission",
                     user.username,
-                    payload.device_id
+                    payload.device_code
                 );
                 return Err(AppError::Authorization(
                     format!(
@@ -106,16 +123,16 @@ pub async fn submit_command(
             }
             
             tracing::debug!(
-                "Operator {} has access to device {}",
+                "Operator {} has access to device code {}",
                 user.username,
-                payload.device_id
+                payload.device_code
             );
         }
     }
 
     // Create command
     let command = Command::new(
-        payload.device_id,
+        device.id,
         payload.command,
         payload.params,
         state.config.server.command_timeout,
@@ -133,6 +150,12 @@ pub async fn submit_command(
     );
 
     executor.submit_command(command).await?;
+    tracing::info!(
+        "API submit_command accepted: command_id={}, status={:?}, created_at={}",
+        command_id,
+        status,
+        created_at.to_rfc3339()
+    );
 
     Ok(Json(SubmitCommandResponse {
         command_id,

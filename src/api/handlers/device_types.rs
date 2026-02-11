@@ -73,8 +73,8 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
         // Fiscal register protocols
         DeviceProtocolInfo {
             value: "atol".to_string(),
-            label: "Atol (Платформа 3/5)".to_string(),
-            description: "Atol (Платформа 3/5): ККТ (ФФД 1.2)".to_string(),
+            label: "Atol (Платформа 5)".to_string(),
+            description: "Atol (Платформа 5): ККТ (ФФД 1.2)".to_string(),
             category: "fiscal_register".to_string(),
             disabled: false,
         },

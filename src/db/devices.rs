@@ -35,6 +35,17 @@ pub async fn get_device_by_id(pool: &DbPool, id: &str) -> Result<Option<Device>>
     Ok(device)
 }
 
+pub async fn get_device_by_code(pool: &DbPool, code: &str) -> Result<Option<Device>> {
+    let device = sqlx::query_as::<_, Device>(
+        "SELECT * FROM devices WHERE name = ?"
+    )
+    .bind(code)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(device)
+}
+
 pub async fn list_devices(pool: &DbPool) -> Result<Vec<Device>> {
     let devices = sqlx::query_as::<_, Device>(
         "SELECT * FROM devices ORDER BY created_at DESC"

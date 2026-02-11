@@ -146,6 +146,11 @@ pub async fn run_migrations(pool: &DbPool) -> Result<()> {
     sqlx::query("CREATE INDEX IF NOT EXISTS idx_devices_active ON devices(is_active)")
         .execute(pool)
         .await?;
+    
+    // Device code is stored in `name` and must be unique
+    sqlx::query("CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_name_unique ON devices(name)")
+        .execute(pool)
+        .await?;
 
     sqlx::query("CREATE INDEX IF NOT EXISTS idx_commands_device ON commands(device_id)")
         .execute(pool)

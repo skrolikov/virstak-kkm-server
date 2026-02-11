@@ -1,63 +1,38 @@
 {
-	"settings": {
-		"title": "Server Settings",
-		"fields": {
-			"host": "Server IP address",
-			"port": "Server port",
-			"command_timeout": "Command timeout (seconds)"
-		},
-		"validation": {
-			"host": "Enter IP address",
-			"port": "Enter port",
-			"timeout": "Enter timeout"
-		},
-		"save": "Save",
-		"success": {
-			"saved": "Settings saved"
-		},
-		"error": {
-			"load": "Error loading settings",
-			"save": "Error saving settings"
-		}
+	"title": "Devices",
+	"add_device": "Add Device",
+	"confirm": {
+		"delete": "Delete device?"
 	},
-	"users": {
-		"title": "Users",
-		"description": "User management and device access control",
-		"add_user": "Add User",
-		"total": "Total users",
-		"confirm": {
-			"delete": "Delete user?",
-			"delete_desc": "This action cannot be undone"
-		},
-		"success": {
-			"deleted": "User deleted"
-		},
-		"error": {
-			"load": "Error loading users",
-			"delete": "Error deleting user"
-		},
-		"table": {
-			"username": "Username",
-			"email": "Email",
-			"role": "Role",
-			"devices": "Available Devices",
-			"status": "Status",
-			"actions": "Actions"
-		},
-		"roles": {
-			"admin": "Administrator",
-			"operator": "Operator"
-		},
-		"status": {
-			"active": "Active",
-			"inactive": "Inactive"
-		},
-		"admin_all_devices": "Administrator has access to all devices",
-		"all_devices": "All devices",
-		"no_devices": "No access",
-		"access_to": "Access to",
-		"devices_count": "device(s)",
-		"device": "device",
-		"devices": "devices"
+	"success": {
+		"deleted": "Device deleted",
+		"code_copied": "Code copied"
+	},
+	"error": {
+		"load": "Error loading devices",
+		"delete": "Error deleting device",
+		"copy_code": "Failed to copy code"
+	},
+	"table": {
+		"name": "Name",
+		"code": "Code",
+		"type": "Type",
+		"protocol": "Protocol",
+		"serial_number": "Serial Number",
+		"status": "Status",
+		"actions": "Actions"
+	},
+	"types": {
+		"fiscal_register": "Fiscal register",
+		"acquiring_terminal": "Acquiring terminal",
+		"customer_display": "Customer display"
+	},
+	"protocols": {
+		"generic_com": "Generic COM",
+		"generic_usb": "Generic USB"
+	},
+	"status": {
+		"active": "Active",
+		"inactive": "Inactive"
 	}
 }

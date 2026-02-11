@@ -6,7 +6,24 @@ use crate::drivers::fptr10_bindings::{
     LIBFPTR_SETTING_ACCESS_PASSWORD, LIBFPTR_SETTING_USER_PASSWORD,
     LIBFPTR_SETTING_OFD_CHANNEL, LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_PARAM_SERIAL_NUMBER,
     LIBFPTR_PARAM_MODEL_NAME, LIBFPTR_PARAM_SHIFT_STATE, LIBFPTR_PARAM_SHIFT_NUMBER,
+    LIBFPTR_PARAM_DOCUMENT_NUMBER, LIBFPTR_PARAM_REPORT_TYPE,
+    LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_PARAM_COMMODITY_NAME, LIBFPTR_PARAM_QUANTITY,
+    LIBFPTR_PARAM_PRICE, LIBFPTR_PARAM_TAX_TYPE, LIBFPTR_PARAM_PAYMENT_TYPE,
+    LIBFPTR_PARAM_PAYMENT_SUM, LIBFPTR_PARAM_PAYMENT_METHOD_TYPE, LIBFPTR_PARAM_PAYMENT_OBJECT,
+    LIBFPTR_PARAM_RECEIPT_NUMBER, LIBFPTR_PARAM_FISCAL_SIGN, LIBFPTR_PARAM_FN_NUMBER,
+    LIBFPTR_PARAM_REGISTRATION_NUMBER,
     LIBFPTR_DT_STATUS, LIBFPTR_DT_SERIAL_NUMBER,
+    LIBFPTR_RT_CLOSE_SHIFT, LIBFPTR_RT_X, LIBFPTR_RT_SELL,
+    LIBFPTR_PT_CASH, LIBFPTR_PT_ELECTRONICALLY,
+    LIBFPTR_TAX_NO, LIBFPTR_TAX_VAT0, LIBFPTR_TAX_VAT10, LIBFPTR_TAX_VAT20,
+    LIBFPTR_TAX_VAT22, LIBFPTR_TAX_VAT10_110, LIBFPTR_TAX_VAT20_120,
+    LIBFPTR_TAX_VAT22_122,
+    LIBFPTR_PMT_FULL_PAYMENT, LIBFPTR_PMT_PREPAYMENT, LIBFPTR_PMT_ADVANCE,
+    LIBFPTR_PMT_CREDIT, LIBFPTR_PMT_PARTIAL_PAYMENT, LIBFPTR_PMT_CREDIT_PAYMENT,
+    LIBFPTR_PO_COMMODITY, LIBFPTR_PO_SERVICE, LIBFPTR_PO_JOB,
+    LIBFPTR_PO_GAMBLING_BET, LIBFPTR_PO_GAMBLING_PRIZE, LIBFPTR_PO_LOTTERY_BET,
+    LIBFPTR_PO_LOTTERY_PRIZE, LIBFPTR_PO_INTELLECTUAL_ACTIVITY, LIBFPTR_PO_PAYMENT,
+    LIBFPTR_PO_AGENT_COMMISSION, LIBFPTR_PO_COMPOSITE, LIBFPTR_PO_ANOTHER,
 };
 use crate::models::{
     AtolConnectionParams, Command, CommandResult, ConnectionParams, DeviceProtocol, DeviceStatus,
@@ -42,67 +59,285 @@ impl AtolDriver {
     }
 
     async fn execute_print_receipt(&mut self, params: serde_json::Value) -> DriverResult<CommandResult> {
-        // TODO: Implement actual driver integration with fptr10.dll
-        // This is a mock implementation
-        
         tracing::info!("Atol: Printing receipt with params: {:?}", params);
-
-        // Simulate processing time
-        tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
-
+        
+        let fptr = self.fptr.as_ref()
+            .ok_or_else(|| DriverError::NotConnected)?;
+        
+        let start_time = std::time::Instant::now();
+        
+        let items = params.get("items")
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| DriverError::InvalidParameters("Missing or invalid 'items' array".to_string()))?;
+        
+        let total = params.get("total")
+            .and_then(|v| v.as_f64())
+            .ok_or_else(|| DriverError::InvalidParameters("Missing or invalid 'total'".to_string()))?;
+        
+        let payment_type_str = params.get("payment_type")
+            .and_then(|v| v.as_str())
+            .unwrap_or("card");
+        
+        let payment_type = match payment_type_str {
+            "cash" => LIBFPTR_PT_CASH,
+            "card" | "electronically" => LIBFPTR_PT_ELECTRONICALLY,
+            _ => LIBFPTR_PT_ELECTRONICALLY,
+        };
+        
+        fptr.set_param_int(LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_RT_SELL as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set receipt type: {}", e)))?;
+        
+        fptr.open_receipt()
+            .map_err(|e| DriverError::CommandError(format!("Failed to open receipt: {}", e)))?;
+        
+        for (index, item) in items.iter().enumerate() {
+            let name = item.get("name")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| DriverError::InvalidParameters(format!("Item {}: missing 'name'", index)))?;
+            
+            let quantity = item.get("quantity")
+                .and_then(|v| v.as_f64())
+                .ok_or_else(|| DriverError::InvalidParameters(format!("Item {}: missing 'quantity'", index)))?;
+            
+            let price = item.get("price")
+                .and_then(|v| v.as_f64())
+                .ok_or_else(|| DriverError::InvalidParameters(format!("Item {}: missing 'price'", index)))?;
+            
+            let vat_type_str = item.get("vat_type")
+                .and_then(|v| v.as_str())
+                .unwrap_or("vat20");
+            
+            let vat_type = match vat_type_str {
+                "vat0" => LIBFPTR_TAX_VAT0,
+                "vat10" => LIBFPTR_TAX_VAT10,
+                "vat20" => LIBFPTR_TAX_VAT20,
+                "vat22" => LIBFPTR_TAX_VAT22,
+                "vat10_110" => LIBFPTR_TAX_VAT10_110,
+                "vat20_120" => LIBFPTR_TAX_VAT20_120,
+                "vat22_122" => LIBFPTR_TAX_VAT22_122,
+                "no_vat" => LIBFPTR_TAX_NO,
+                _ => LIBFPTR_TAX_VAT22,
+            };
+            
+            let payment_method_type_str = item.get("payment_method_type")
+                .and_then(|v| v.as_str())
+                .unwrap_or("full_payment");
+            
+            let payment_method_type = match payment_method_type_str {
+                "full_payment" => LIBFPTR_PMT_FULL_PAYMENT,
+                "prepayment" => LIBFPTR_PMT_PREPAYMENT,
+                "advance" => LIBFPTR_PMT_ADVANCE,
+                "credit" => LIBFPTR_PMT_CREDIT,
+                "partial_payment" => LIBFPTR_PMT_PARTIAL_PAYMENT,
+                "credit_payment" => LIBFPTR_PMT_CREDIT_PAYMENT,
+                _ => LIBFPTR_PMT_FULL_PAYMENT,
+            };
+            
+            let payment_object_str = item.get("payment_object")
+                .and_then(|v| v.as_str())
+                .unwrap_or("commodity");
+            
+            let payment_object = match payment_object_str {
+                "commodity" => LIBFPTR_PO_COMMODITY,
+                "service" => LIBFPTR_PO_SERVICE,
+                "job" => LIBFPTR_PO_JOB,
+                "gambling_bet" => LIBFPTR_PO_GAMBLING_BET,
+                "gambling_prize" => LIBFPTR_PO_GAMBLING_PRIZE,
+                "lottery_bet" => LIBFPTR_PO_LOTTERY_BET,
+                "lottery_prize" => LIBFPTR_PO_LOTTERY_PRIZE,
+                "intellectual_activity" => LIBFPTR_PO_INTELLECTUAL_ACTIVITY,
+                "payment" => LIBFPTR_PO_PAYMENT,
+                "agent_commission" => LIBFPTR_PO_AGENT_COMMISSION,
+                "composite" => LIBFPTR_PO_COMPOSITE,
+                "another" => LIBFPTR_PO_ANOTHER,
+                _ => LIBFPTR_PO_COMMODITY,
+            };
+            
+            fptr.set_param_str(LIBFPTR_PARAM_COMMODITY_NAME, name)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set commodity name: {}", e)))?;
+            
+            fptr.set_param_double(LIBFPTR_PARAM_QUANTITY, quantity)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set quantity: {}", e)))?;
+            
+            fptr.set_param_double(LIBFPTR_PARAM_PRICE, price)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set price: {}", e)))?;
+            
+            fptr.set_param_int(LIBFPTR_PARAM_TAX_TYPE, vat_type as u32)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set tax type: {}", e)))?;
+            
+            fptr.set_param_int(LIBFPTR_PARAM_PAYMENT_METHOD_TYPE, payment_method_type as u32)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set payment method type: {}", e)))?;
+            
+            fptr.set_param_int(LIBFPTR_PARAM_PAYMENT_OBJECT, payment_object as u32)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set payment object: {}", e)))?;
+            
+            fptr.registration()
+                .map_err(|e| DriverError::CommandError(format!("Failed to register item: {}", e)))?;
+        }
+        
+        fptr.set_param_int(LIBFPTR_PARAM_PAYMENT_TYPE, payment_type as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set payment type: {}", e)))?;
+        
+        fptr.set_param_double(LIBFPTR_PARAM_PAYMENT_SUM, total)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set payment sum: {}", e)))?;
+        
+        fptr.payment()
+            .map_err(|e| DriverError::CommandError(format!("Failed to process payment: {}", e)))?;
+        
+        fptr.close_receipt()
+            .map_err(|e| DriverError::CommandError(format!("Failed to close receipt: {}", e)))?;
+        
+        let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
+        
+        let fiscal_sign = fptr.get_param_int(LIBFPTR_PARAM_FISCAL_SIGN)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get fiscal sign: {}", e)))?;
+        
+        let receipt_number = fptr.get_param_int(LIBFPTR_PARAM_RECEIPT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get receipt number: {}", e)))?;
+        
+        fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
+        
+        fptr.query_data()
+            .map_err(|e| DriverError::CommandError(format!("Failed to query status: {}", e)))?;
+        
+        let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get shift number: {}", e)))?;
+        
+        let fn_number = fptr.get_param_str(LIBFPTR_PARAM_FN_NUMBER).ok();
+        let registration_number = fptr.get_param_str(LIBFPTR_PARAM_REGISTRATION_NUMBER).ok();
+        
+        let execution_time = start_time.elapsed().as_millis() as i64;
+        
+        let qr_code = if let Some(fn_num) = fn_number.as_ref() {
+            format!("t={}&s={:.2}&fn={}&i={}&fp={}&n=1",
+                Utc::now().format("%Y%m%dT%H%M"),
+                total,
+                fn_num,
+                fiscal_document_number,
+                fiscal_sign
+            )
+        } else {
+            String::new()
+        };
+        
         let result_data = json!({
-            "fiscal_document_number": 12345,
-            "fiscal_document_attribute": 3456789012_u64,
-            "fiscal_receipt_number": 15,
-            "shift_number": 42,
+            "fiscal_document_number": fiscal_document_number,
+            "fiscal_document_attribute": fiscal_sign,
+            "fiscal_receipt_number": receipt_number,
+            "shift_number": shift_number,
             "receipt_datetime": Utc::now().to_rfc3339(),
-            "total": params.get("total").and_then(|v| v.as_f64()).unwrap_or(0.0),
-            "fn_number": "9999078900004312",
-            "registration_number": "0001234567891234",
-            "qr_code": "t=20250104T1200&s=1500.00&fn=9999078900004312&i=12345&fp=3456789012&n=1"
+            "total": total,
+            "fn_number": fn_number.unwrap_or_else(|| String::new()),
+            "registration_number": registration_number.unwrap_or_else(|| String::new()),
+            "qr_code": qr_code
         });
 
-        Ok(CommandResult::success(result_data, 500))
+        Ok(CommandResult::success(result_data, execution_time))
     }
 
     async fn execute_open_shift(&mut self, _params: serde_json::Value) -> DriverResult<CommandResult> {
         tracing::info!("Atol: Opening shift");
-        tokio::time::sleep(tokio::time::Duration::from_millis(300)).await;
-
+        
+        let fptr = self.fptr.as_ref()
+            .ok_or_else(|| DriverError::NotConnected)?;
+        
+        let start_time = std::time::Instant::now();
+        
+        fptr.open_shift()
+            .map_err(|e| DriverError::CommandError(format!("Failed to open shift: {}", e)))?;
+        
+        fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
+        
+        fptr.query_data()
+            .map_err(|e| DriverError::CommandError(format!("Failed to query status: {}", e)))?;
+        
+        let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get shift number: {}", e)))?;
+        
+        let execution_time = start_time.elapsed().as_millis() as i64;
+        
         let result_data = json!({
-            "shift_number": 42,
+            "shift_number": shift_number,
             "shift_opened": true,
             "datetime": Utc::now().to_rfc3339()
         });
 
-        Ok(CommandResult::success(result_data, 300))
+        Ok(CommandResult::success(result_data, execution_time))
     }
 
     async fn execute_close_shift(&mut self, _params: serde_json::Value) -> DriverResult<CommandResult> {
         tracing::info!("Atol: Closing shift");
-        tokio::time::sleep(tokio::time::Duration::from_millis(2000)).await;
-
+        
+        let fptr = self.fptr.as_ref()
+            .ok_or_else(|| DriverError::NotConnected)?;
+        
+        let start_time = std::time::Instant::now();
+        
+        fptr.set_param_int(LIBFPTR_PARAM_REPORT_TYPE, LIBFPTR_RT_CLOSE_SHIFT as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set report type: {}", e)))?;
+        
+        fptr.report()
+            .map_err(|e| DriverError::CommandError(format!("Failed to close shift: {}", e)))?;
+        
+        let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
+        
+        fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
+        
+        fptr.query_data()
+            .map_err(|e| DriverError::CommandError(format!("Failed to query status: {}", e)))?;
+        
+        let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get shift number: {}", e)))?;
+        
+        let execution_time = start_time.elapsed().as_millis() as i64;
+        
         let result_data = json!({
-            "shift_number": 42,
+            "shift_number": shift_number,
             "shift_closed": true,
-            "fiscal_document_number": 12346,
+            "fiscal_document_number": fiscal_document_number,
             "datetime": Utc::now().to_rfc3339()
         });
 
-        Ok(CommandResult::success(result_data, 2000))
+        Ok(CommandResult::success(result_data, execution_time))
     }
 
     async fn execute_x_report(&mut self, _params: serde_json::Value) -> DriverResult<CommandResult> {
         tracing::info!("Atol: Generating X-report");
-        tokio::time::sleep(tokio::time::Duration::from_millis(1000)).await;
-
+        
+        let fptr = self.fptr.as_ref()
+            .ok_or_else(|| DriverError::NotConnected)?;
+        
+        let start_time = std::time::Instant::now();
+        
+        fptr.set_param_int(LIBFPTR_PARAM_REPORT_TYPE, LIBFPTR_RT_X as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set report type: {}", e)))?;
+        
+        fptr.report()
+            .map_err(|e| DriverError::CommandError(format!("Failed to generate X-report: {}", e)))?;
+        
+        fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
+        
+        fptr.query_data()
+            .map_err(|e| DriverError::CommandError(format!("Failed to query status: {}", e)))?;
+        
+        let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER)
+            .map_err(|e| DriverError::CommandError(format!("Failed to get shift number: {}", e)))?;
+        
+        let execution_time = start_time.elapsed().as_millis() as i64;
+        
         let result_data = json!({
             "report_type": "x_report",
-            "shift_number": 42,
+            "shift_number": shift_number,
             "datetime": Utc::now().to_rfc3339()
         });
 
-        Ok(CommandResult::success(result_data, 1000))
+        Ok(CommandResult::success(result_data, execution_time))
     }
 
     async fn get_serial_number(&mut self) -> DriverResult<CommandResult> {

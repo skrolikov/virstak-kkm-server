@@ -1,5 +1,5 @@
-import { Button, message, Popconfirm, Space, Table, Tag } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
+import { CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -78,13 +78,34 @@ export default function DevicesPage() {
 		loadDevices();
 	};
 
+	const handleCopyCode = async (code: string) => {
+		try {
+			await navigator.clipboard.writeText(code);
+			message.success(t("devices.success.code_copied", "Code copied"));
+		} catch (error) {
+			message.error(t("devices.error.copy_code", "Failed to copy code"));
+		}
+	};
+
 	const columns = [
 		{
-			title: t("devices.table.name", "Name"),
+			title: t("devices.table.code", "Код"),
 			dataIndex: "name",
 			key: "name",
-			width: 120,
-			render: (name: string) => <strong>{name}</strong>,
+			width: 180,
+			render: (name: string) => (
+				<Space size={6}>
+					<strong>{name}</strong>
+					<Tooltip title={t("common.copy", "Copy")}>
+						<Button
+							type="text"
+							size="small"
+							icon={<CopyOutlined />}
+							onClick={() => handleCopyCode(name)}
+						/>
+					</Tooltip>
+				</Space>
+			),
 		},
 		{
 			title: t("devices.table.type", "Type"),

@@ -5,7 +5,7 @@ import { setupLoading } from "#src/plugins/loading";
 // import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import App from "./app";
+import App from "./App";
 import "./styles/index.css";
 
 async function setupApp() {

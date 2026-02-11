@@ -22,6 +22,17 @@ pub const LIBFPTR_PARAM_DOCUMENT_NUMBER: i32 = 65598;
 pub const LIBFPTR_PARAM_FISCAL_SIGN: i32 = 65626;
 pub const LIBFPTR_PARAM_RECEIPT_SUM: i32 = 65600;
 pub const LIBFPTR_PARAM_REGISTRATION_NUMBER: i32 = 65756;
+pub const LIBFPTR_PARAM_REPORT_TYPE: i32 = 65546;
+pub const LIBFPTR_PARAM_RECEIPT_TYPE: i32 = 65545;
+pub const LIBFPTR_PARAM_COMMODITY_NAME: i32 = 65631;
+pub const LIBFPTR_PARAM_QUANTITY: i32 = 65633;
+pub const LIBFPTR_PARAM_PRICE: i32 = 65632;
+pub const LIBFPTR_PARAM_TAX_TYPE: i32 = 65569;
+pub const LIBFPTR_PARAM_PAYMENT_TYPE: i32 = 65564;
+pub const LIBFPTR_PARAM_PAYMENT_SUM: i32 = 65565;
+pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 65610;
+pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 65611;
+pub const LIBFPTR_PARAM_FN_NUMBER: i32 = 65893;
 
 // Settings
 pub const LIBFPTR_SETTING_MODEL: &str = "Model";
@@ -52,7 +63,39 @@ pub const LIBFPTR_PT_ELECTRONICALLY: i32 = 1;
 
 // Tax types
 pub const LIBFPTR_TAX_NO: i32 = 6;
+pub const LIBFPTR_TAX_VAT0: i32 = 1;
+pub const LIBFPTR_TAX_VAT10: i32 = 2;
 pub const LIBFPTR_TAX_VAT20: i32 = 7;
+pub const LIBFPTR_TAX_VAT22: i32 = 8;
+pub const LIBFPTR_TAX_VAT10_110: i32 = 5;
+pub const LIBFPTR_TAX_VAT20_120: i32 = 4;
+pub const LIBFPTR_TAX_VAT22_122: i32 = 9;
+
+// Payment method types (признак способа расчета)
+pub const LIBFPTR_PMT_FULL_PAYMENT: i32 = 1;
+pub const LIBFPTR_PMT_PREPAYMENT: i32 = 2;
+pub const LIBFPTR_PMT_ADVANCE: i32 = 3;
+pub const LIBFPTR_PMT_CREDIT: i32 = 4;
+pub const LIBFPTR_PMT_PARTIAL_PAYMENT: i32 = 5;
+pub const LIBFPTR_PMT_CREDIT_PAYMENT: i32 = 6;
+
+// Payment object types (признак предмета расчета)
+pub const LIBFPTR_PO_COMMODITY: i32 = 1;
+pub const LIBFPTR_PO_SERVICE: i32 = 2;
+pub const LIBFPTR_PO_JOB: i32 = 3;
+pub const LIBFPTR_PO_GAMBLING_BET: i32 = 4;
+pub const LIBFPTR_PO_GAMBLING_PRIZE: i32 = 5;
+pub const LIBFPTR_PO_LOTTERY_BET: i32 = 6;
+pub const LIBFPTR_PO_LOTTERY_PRIZE: i32 = 7;
+pub const LIBFPTR_PO_INTELLECTUAL_ACTIVITY: i32 = 8;
+pub const LIBFPTR_PO_PAYMENT: i32 = 9;
+pub const LIBFPTR_PO_AGENT_COMMISSION: i32 = 10;
+pub const LIBFPTR_PO_COMPOSITE: i32 = 11;
+pub const LIBFPTR_PO_ANOTHER: i32 = 12;
+
+// Report types
+pub const LIBFPTR_RT_CLOSE_SHIFT: i32 = 0;
+pub const LIBFPTR_RT_X: i32 = 1;
 
 // Model types
 pub const LIBFPTR_MODEL_ATOL_AUTO: i32 = 500;
