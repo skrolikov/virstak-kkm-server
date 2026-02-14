@@ -73,6 +73,9 @@ Section "Open KKM Server" SecApp
 
   SectionIn RO
 
+  ; Stop service before updating files to avoid file lock errors
+  Call StopServiceIfInstalled
+
   SetOutPath "$INSTDIR"
 
   ;Copy application files
@@ -129,17 +132,8 @@ SectionEnd
 
 Section "Install Windows Service" SecService
 
-  DetailPrint "Installing Windows Service..."
-
-  ;Install the service
-  nsExec::ExecToLog '"$INSTDIR\open-kkm-server.exe" --install-service'
-
-  ;Check if installation was successful
-  Pop $0
-  ${If} $0 != 0
-    MessageBox MB_OK|MB_ICONSTOP "Failed to install Windows service. Error code: $0"
-    Abort
-  ${EndIf}
+  ; Install/reinstall service with retry logic
+  Call InstallOrReinstallService
 
   DetailPrint "Starting Windows Service..."
 
@@ -198,29 +192,59 @@ Function .onInit
     Abort
   ${EndIf}
 
-  ;Check if service exists and is running, stop it before reinstallation
-  nsExec::ExecToLog 'sc query OpenKKMServer'
+FunctionEnd
+
+Function StopServiceIfInstalled
+  DetailPrint "Stopping OpenKKMServer service (if running)..."
+
+  ; Check service existence first
+  nsExec::ExecToLog 'cmd /C sc query OpenKKMServer >nul 2>&1'
+  Pop $0
+
+  ${If} $0 == 0
+    ; Service exists - try stopping it (safe if already stopped)
+    nsExec::ExecToLog 'cmd /C sc stop OpenKKMServer >nul 2>&1'
+    Pop $1
+
+    ; Give Service Control Manager time to release file handles
+    Sleep 5000
+  ${EndIf}
+FunctionEnd
+
+Function InstallOrReinstallService
+  DetailPrint "Preparing Windows Service..."
+
+  ; Best-effort removal of previous service registration (ignore error if absent)
+  nsExec::ExecToLog '"$INSTDIR\open-kkm-server.exe" --uninstall-service'
+  Pop $0
+  Sleep 3000
+
+  StrCpy $2 0
+retry_install:
+  DetailPrint "Installing Windows Service..."
+  nsExec::ExecToLog '"$INSTDIR\open-kkm-server.exe" --install-service'
   Pop $0
   ${If} $0 == 0
-    ; Service exists, check if it's running
-    nsExec::ExecToLog 'sc query OpenKKMServer | find "RUNNING"'
-    Pop $1
-    ${If} $1 == 0
-      ; Service is running, ask user if they want to stop it
-      MessageBox MB_YESNO|MB_ICONQUESTION "Open KKM Server service is currently running. It will be stopped during installation. Continue?" IDNO abort_install
-      nsExec::ExecToLog 'sc stop OpenKKMServer'
-      Sleep 3000
-      abort_install:
-      Abort
-    ${EndIf}
+    Goto install_ok
   ${EndIf}
 
+  IntOp $2 $2 + 1
+  ${If} $2 < 4
+    DetailPrint "Service install attempt failed (code: $0). Retrying..."
+    Sleep 2000
+    Goto retry_install
+  ${EndIf}
+
+  MessageBox MB_OK|MB_ICONSTOP "Failed to install Windows service. Error code: $0"
+  Abort
+
+install_ok:
 FunctionEnd
 
 Function .onInstSuccess
 
   MessageBox MB_YESNO|MB_ICONQUESTION "Installation completed successfully!$\n$\nDo you want to open the web interface now?" IDNO end
-  ExecShell "open" "http://localhost:8080"
+  ExecShell "open" "http://localhost:8080/ui#/login"
   end:
 
 FunctionEnd
