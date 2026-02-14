@@ -25,8 +25,8 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
         crate::api::handlers::settings::update_settings,
         
         // Commands
-        crate::api::handlers::commands::submit_command,
-        crate::api::handlers::commands::get_command,
+        crate::api::handlers::commands::submit_command_v1,
+        crate::api::handlers::commands::get_command_v1,
         
         // Devices
         crate::api::handlers::devices::list_devices,
@@ -86,7 +86,7 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
     info(
         title = "Open KKM Server API",
         version = "0.1.0",
-        description = "RESTful API для управления кассовым оборудованием (фискальные регистраторы, эквайринг, дисплеи покупателя)\n\n## Аутентификация\n\nИспользуется JWT токен в заголовке Authorization: Bearer <token>\n\nПри логине возвращается access токен (короткоживущий) и refresh токен (долгоживущий).\nAccess токен используется для авторизации запросов.\nRefresh токен используется для получения нового access токена через эндпоинт `/api/auth/refresh`.\n\n## Основные возможности\n\n- Управление устройствами (CRUD)\n- Отправка команд на устройства\n- История операций\n- Мониторинг статуса устройств\n- Управление пользователями",
+        description = "RESTful API для управления кассовым оборудованием (фискальные регистраторы, эквайринг, дисплеи покупателя)\n\n## Аутентификация\n\nПо умолчанию используется JWT токен в заголовке Authorization: Bearer <token>.\n\nДля эндпоинтов `/api/commands` и `/api/commands/{id}` также поддерживается Basic Auth: Authorization: Basic <base64(username:password)>.\n\nПри логине возвращается access токен (короткоживущий) и refresh токен (долгоживущий).\nAccess токен используется для авторизации запросов.\nRefresh токен используется для получения нового access токена через эндпоинт `/api/auth/refresh`.\n\n## Основные возможности\n\n- Управление устройствами (CRUD)\n- Отправка команд на устройства\n- История операций\n- Мониторинг статуса устройств\n- Управление пользователями",
         contact(
             name = "Open KKM Team",
             url = "https://github.com/openkkm/server"
@@ -128,6 +128,14 @@ impl utoipa::Modify for SecurityAddon {
                 HttpBuilder::new()
                     .scheme(HttpAuthScheme::Bearer)
                     .bearer_format("JWT")
+                    .build(),
+            ),
+        );
+        components.add_security_scheme(
+            "basic_auth",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Basic)
                     .build(),
             ),
         );

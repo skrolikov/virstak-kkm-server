@@ -1,12 +1,12 @@
-import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
+import type { Device, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
+import { deleteDevice, fetchDeviceProtocols, fetchDevices, fetchDeviceTypes } from "#src/api/home";
+import { BasicContent } from "#src/components/basic-content";
+import DeviceFormModal from "#src/components/devices/DeviceFormModal";
+
 import { CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { BasicContent } from "#src/components/basic-content";
-import { deleteDevice, fetchDeviceProtocols, fetchDevices, fetchDeviceTypes } from "#src/api/home";
-import { type Device, type DeviceProtocolInfo, type DeviceTypeInfo } from "#src/api/home";
-import DeviceFormModal from "#src/components/devices/DeviceFormModal";
 
 export default function DevicesPage() {
 	const [devices, setDevices] = useState<Device[]>([]);
@@ -22,10 +22,12 @@ export default function DevicesPage() {
 		try {
 			const data = await fetchDevices();
 			setDevices(data);
-		} catch (error) {
+		}
+		catch (error) {
 			console.error("Error loading devices:", error);
 			message.error(t("devices.error.load", "Error loading devices"));
-		} finally {
+		}
+		finally {
 			setLoading(false);
 		}
 	};
@@ -38,7 +40,8 @@ export default function DevicesPage() {
 			]);
 			setDeviceTypes(types);
 			setDeviceProtocols(protocols);
-		} catch (error) {
+		}
+		catch (error) {
 			console.error("Failed to load device types and protocols:", error);
 			// Error is used in console.error above
 		}
@@ -54,7 +57,8 @@ export default function DevicesPage() {
 			await deleteDevice(id);
 			message.success(t("devices.success.deleted", "Device deleted"));
 			loadDevices();
-		} catch (error) {
+		}
+		catch (error) {
 			message.error(t("devices.error.delete", "Error deleting device"));
 		}
 	};
@@ -82,7 +86,8 @@ export default function DevicesPage() {
 		try {
 			await navigator.clipboard.writeText(code);
 			message.success(t("devices.success.code_copied", "Code copied"));
-		} catch (error) {
+		}
+		catch (error) {
 			message.error(t("devices.error.copy_code", "Failed to copy code"));
 		}
 	};

@@ -36,7 +36,7 @@ export const i18nInitOptions: InitOptions = {
 		const currentLanguage = i18next.language;
 		if (!["404"].includes(translationKey) && import.meta.env.DEV) {
 			console.warn(
-				`[i18n] Not found '${translationKey}' key in '${currentLanguage}' locale messages.`
+				`[i18n] Not found '${translationKey}' key in '${currentLanguage}' locale messages.`,
 			);
 		}
 	},

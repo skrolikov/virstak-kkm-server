@@ -1,27 +1,29 @@
-import { Modal, Form, Input, Select, Switch, message, Steps, Button, Space } from "antd";
+import type { Device, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
+import { createDevice, fetchDeviceProtocols, fetchDeviceTypes, updateDevice } from "#src/api/home";
+import { Button, Form, Input, message, Modal, Select, Space, Steps } from "antd";
 import { useEffect, useState } from "react";
-import { createDevice, updateDevice, fetchDeviceTypes, fetchDeviceProtocols, type Device, type DeviceTypeInfo, type DeviceProtocolInfo } from "#src/api/home";
-import AtolDeviceForm from "./forms/AtolDeviceForm";
-import ShtrihMDeviceForm from "./forms/ShtrihMDeviceForm";
+import AtolDeviceForm from "./forms/atol/AtolDeviceForm";
+import { buildAtolConnectionParams } from "./forms/atol/buildConnectionParams";
+import ShtrihMDeviceForm from "./forms/shtrihm/ShtrihMDeviceForm";
+import { AcquiringMode, AtolModel, CashWithdrawalOnShiftCloseOption, FiscalNonFiscalReceiptOption, OfdChannelOption, PaperWidthOption, PrintReceiptMode, ReplaceSigCalcObjectOption, UsbPortOption } from "./forms/atol/types";
 
 const { Option } = Select;
 const { Step } = Steps;
 
-// Generate random device name (A-Z, 0-9, max 6 chars)
-const generateDeviceName = (): string => {
+function generateDeviceName(): string {
 	const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 	let result = "";
 	for (let i = 0; i < 6; i++) {
 		result += chars.charAt(Math.floor(Math.random() * chars.length));
 	}
 	return result;
-};
+}
 
 interface DeviceFormModalProps {
-	visible: boolean;
-	device?: Device | null;
-	onClose: () => void;
-	onSuccess: () => void;
+	visible: boolean
+	device?: Device | null
+	onClose: () => void
+	onSuccess: () => void
 }
 
 export default function DeviceFormModal({
@@ -44,13 +46,15 @@ export default function DeviceFormModal({
 		try {
 			const [types, protocols] = await Promise.all([
 				fetchDeviceTypes(),
-				fetchDeviceProtocols()
+				fetchDeviceProtocols(),
 			]);
 			setDeviceTypes(types);
 			setDeviceProtocols(protocols);
-		} catch (error) {
+		}
+		catch (error) {
 			console.error("Failed to load device types and protocols:", error);
-		} finally {
+		}
+		finally {
 			setLoadingTypes(false);
 		}
 	};
@@ -74,7 +78,8 @@ export default function DeviceFormModal({
 				is_active: device.is_active,
 				...device.connection_params,
 			});
-		} else if (visible) {
+		}
+		else if (visible) {
 			// Create mode - start from step 0
 			setCurrentStep(0);
 			setSelectedDeviceType("fiscal_register"); // Default to fiscal_register
@@ -83,12 +88,20 @@ export default function DeviceFormModal({
 				is_active: true,
 				device_type: "fiscal_register", // Default device type
 				// Atol defaults
-				model: "Автоматически (АТОЛ)",
+				model: AtolModel.Auto,
 				connection_type: "usb",
-				usb_port: "Автоматически",
-				ofd_channel: "Автоматически",
+				usb_port: UsbPortOption.Auto,
+				ofd_channel: OfdChannelOption.Auto,
+				print_receipt_on_tape: PrintReceiptMode.FromCommandOrPrint,
+				print_close_shift_report: true,
+				paper_width: PaperWidthOption.Auto,
+				replace_sig_calc_object: ReplaceSigCalcObjectOption.DoNotReplace,
+				use_acquiring: AcquiringMode.WithoutAcquiring,
+				cash_withdrawal_on_shift_close: CashWithdrawalOnShiftCloseOption.DoNothing,
+				fiscal_non_fiscal_receipt: FiscalNonFiscalReceiptOption.Fiscal,
 			});
-		} else {
+		}
+		else {
 			// Modal closed - reset form and step
 			setCurrentStep(0);
 			setSelectedDeviceType("");
@@ -111,7 +124,8 @@ export default function DeviceFormModal({
 			}).catch(() => {
 				message.error("Пожалуйста, выберите тип устройства");
 			});
-		} else if (currentStep === 1) {
+		}
+		else if (currentStep === 1) {
 			form.validateFields(["protocol"]).then(() => {
 				setCurrentStep(2);
 			}).catch(() => {
@@ -132,40 +146,9 @@ export default function DeviceFormModal({
 			let connection_params: any;
 
 			if (values.protocol === "atol") {
-				connection_params = {
-					type: "atol",
-					use_remote_server: values.use_remote_server || false,
-					remote_host: values.remote_host,
-					remote_timeout_ms: values.remote_timeout_ms || 10000,
-					model: values.model || "Автоматически (АТОЛ)",
-					connection_type: values.connection_type || "usb",
-					ip_address: values.ip_address,
-					ip_port: values.ip_port,
-					com_port: values.com_port,
-					com_speed: values.com_speed,
-					usb_port: values.usb_port,
-					bluetooth_mac: values.bluetooth_mac,
-					ofd_channel: values.ofd_channel || "Автоматически",
-					command_timeout_ms: values.command_timeout_ms || 15000,
-					close_port_after_command: values.close_port_after_command || false,
-					access_password: values.access_password || "",
-					admin_password: values.admin_password || 30,
-					print_qr_code: values.print_qr_code !== false,
-					paper_width: values.paper_width || "Определять автоматически",
-					replace_sig_calc_object: values.replace_sig_calc_object || "Не заменять",
-					use_acquiring: values.use_acquiring || "Без эквайринга",
-					acquiring_device: values.acquiring_device || "Любое устройство эквайринга",
-					end_of_day_on_shift_close: values.end_of_day_on_shift_close || false,
-					print_receipt_on_tape: values.print_receipt_on_tape || "Из команды. Если там нет - Печатать.",
-					cash_withdrawal_on_shift_close: values.cash_withdrawal_on_shift_close || "Ничего не делать",
-					set_datetime_on_shift_close: values.set_datetime_on_shift_close || false,
-					reset_error_on_shift_open_close: values.reset_error_on_shift_open_close || false,
-					fiscal_non_fiscal_receipt: values.fiscal_non_fiscal_receipt || "Печать фискального чека",
-					command_routing: values.command_routing,
-					device_password: values.device_password,
-					dont_read_qr_code: values.dont_read_qr_code || false,
-				};
-			} else if (values.protocol === "shtrih_m") {
+				connection_params = buildAtolConnectionParams(values);
+			}
+			else if (values.protocol === "shtrih_m") {
 				connection_params = {
 					type: "shtrih_m",
 					connection_type: values.connection_type || "com",
@@ -177,7 +160,8 @@ export default function DeviceFormModal({
 					operator_password: values.operator_password || 1,
 					admin_password: values.admin_password || 30,
 				};
-			} else {
+			}
+			else {
 				connection_params = {
 					type: "generic",
 					connection_type: values.connection_type || "com",
@@ -197,14 +181,16 @@ export default function DeviceFormModal({
 			if (device) {
 				await updateDevice(device.id, deviceData);
 				message.success("Устройство обновлено");
-			} else {
+			}
+			else {
 				await createDevice(deviceData);
 				message.success("Устройство создано");
 			}
 
 			onSuccess();
 			onClose();
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			console.error("Form validation failed:", error);
 			message.error(error.response?.data?.error?.message || "Ошибка сохранения устройства");
 		}
@@ -252,21 +238,21 @@ export default function DeviceFormModal({
 						label="Тип устройства"
 						rules={[{ required: true, message: "Выберите тип устройства" }]}
 					>
-					<Select
-						placeholder="Выберите тип устройства"
-						size="large"
-						optionLabelProp="label"
-						loading={loadingTypes}
-					>
-						{deviceTypes.map(type => (
-							<Option key={type.value} value={type.value} label={type.label}>
-								<div style={{ padding: "8px 0" }}>
-									<div style={{ fontWeight: "bold", fontSize: "16px" }}>{type.label}</div>
-									<div style={{ color: "#8c8c8c", fontSize: "12px" }}>{type.description}</div>
-								</div>
-							</Option>
-						))}
-					</Select>
+						<Select
+							placeholder="Выберите тип устройства"
+							size="large"
+							optionLabelProp="label"
+							loading={loadingTypes}
+						>
+							{deviceTypes.map(type => (
+								<Option key={type.value} value={type.value} label={type.label}>
+									<div style={{ padding: "8px 0" }}>
+										<div style={{ fontWeight: "bold", fontSize: "16px" }}>{type.label}</div>
+										<div style={{ color: "#8c8c8c", fontSize: "12px" }}>{type.description}</div>
+									</div>
+								</Option>
+							))}
+						</Select>
 					</Form.Item>
 				);
 			case 1:
@@ -276,28 +262,28 @@ export default function DeviceFormModal({
 						label="Протокол устройства"
 						rules={[{ required: true, message: "Выберите протокол" }]}
 					>
-					<Select
-						placeholder="Выберите протокол"
-						size="large"
-						optionLabelProp="label"
-						loading={loadingTypes}
-					>
-						{deviceProtocols
-							.filter(protocol => selectedDeviceType && protocol.category === selectedDeviceType)
-							.map(protocol => (
-							<Option
-								key={protocol.value}
-								value={protocol.value}
-								label={protocol.label}
-								disabled={protocol.disabled}
-							>
-								<div style={{ padding: "8px 0" }}>
-									<div style={{ fontWeight: "bold", fontSize: "16px" }}>{protocol.label}</div>
-									<div style={{ color: "#8c8c8c", fontSize: "12px" }}>{protocol.description}</div>
-								</div>
-							</Option>
-						))}
-					</Select>
+						<Select
+							placeholder="Выберите протокол"
+							size="large"
+							optionLabelProp="label"
+							loading={loadingTypes}
+						>
+							{deviceProtocols
+								.filter(protocol => selectedDeviceType && protocol.category === selectedDeviceType)
+								.map(protocol => (
+									<Option
+										key={protocol.value}
+										value={protocol.value}
+										label={protocol.label}
+										disabled={protocol.disabled}
+									>
+										<div style={{ padding: "8px 0" }}>
+											<div style={{ fontWeight: "bold", fontSize: "16px" }}>{protocol.label}</div>
+											<div style={{ color: "#8c8c8c", fontSize: "12px" }}>{protocol.description}</div>
+										</div>
+									</Option>
+								))}
+						</Select>
 					</Form.Item>
 				);
 			case 2:

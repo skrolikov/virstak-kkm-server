@@ -7,16 +7,21 @@ use crate::drivers::fptr10_bindings::{
     LIBFPTR_SETTING_OFD_CHANNEL, LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_PARAM_SERIAL_NUMBER,
     LIBFPTR_PARAM_MODEL_NAME, LIBFPTR_PARAM_SHIFT_STATE, LIBFPTR_PARAM_SHIFT_NUMBER,
     LIBFPTR_PARAM_DOCUMENT_NUMBER, LIBFPTR_PARAM_REPORT_TYPE,
+    LIBFPTR_PARAM_REPORT_ELECTRONICALLY,
     LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_PARAM_COMMODITY_NAME, LIBFPTR_PARAM_QUANTITY,
     LIBFPTR_PARAM_PRICE, LIBFPTR_PARAM_TAX_TYPE, LIBFPTR_PARAM_PAYMENT_TYPE,
     LIBFPTR_PARAM_PAYMENT_SUM, LIBFPTR_PARAM_PAYMENT_METHOD_TYPE, LIBFPTR_PARAM_PAYMENT_OBJECT,
     LIBFPTR_PARAM_RECEIPT_NUMBER, LIBFPTR_PARAM_FISCAL_SIGN, LIBFPTR_PARAM_FN_NUMBER,
     LIBFPTR_PARAM_REGISTRATION_NUMBER,
+    LIBFPTR_PARAM_CASHIER_NAME, LIBFPTR_PARAM_CASHIER_VATIN,
     LIBFPTR_DT_STATUS, LIBFPTR_DT_SERIAL_NUMBER,
     LIBFPTR_RT_CLOSE_SHIFT, LIBFPTR_RT_X, LIBFPTR_RT_SELL,
+    LIBFPTR_RPF_ELECTRONIC_AND_PRINT, LIBFPTR_RPF_ONLY_ELECTRONIC,
     LIBFPTR_PT_CASH, LIBFPTR_PT_ELECTRONICALLY,
     LIBFPTR_TAX_NO, LIBFPTR_TAX_VAT0, LIBFPTR_TAX_VAT10, LIBFPTR_TAX_VAT20,
-    LIBFPTR_TAX_VAT22, LIBFPTR_TAX_VAT10_110, LIBFPTR_TAX_VAT20_120,
+    LIBFPTR_TAX_VAT22, LIBFPTR_TAX_VAT18, LIBFPTR_TAX_VAT118, LIBFPTR_TAX_VAT110,
+    LIBFPTR_TAX_VAT120, LIBFPTR_TAX_VAT5, LIBFPTR_TAX_VAT7, LIBFPTR_TAX_VAT105,
+    LIBFPTR_TAX_VAT107, LIBFPTR_TAX_VAT122, LIBFPTR_TAX_VAT10_110, LIBFPTR_TAX_VAT20_120,
     LIBFPTR_TAX_VAT22_122,
     LIBFPTR_PMT_FULL_PAYMENT, LIBFPTR_PMT_PREPAYMENT, LIBFPTR_PMT_ADVANCE,
     LIBFPTR_PMT_CREDIT, LIBFPTR_PMT_PARTIAL_PAYMENT, LIBFPTR_PMT_CREDIT_PAYMENT,
@@ -56,6 +61,66 @@ impl AtolDriver {
     
     fn check_connected(&self) -> bool {
         self.fptr.as_ref().map_or(false, |f| f.is_opened())
+    }
+
+    fn is_shift_already_closed_error(error: &str) -> bool {
+        let lower = error.to_lowercase();
+        lower.contains("error 73") || lower.contains("смена закрыта")
+    }
+
+    fn extract_non_empty_string(params: &serde_json::Value, key: &str) -> Option<String> {
+        params
+            .get(key)
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(ToString::to_string)
+    }
+
+    fn extract_cashier_meta(params: &serde_json::Value) -> (Option<String>, Option<String>) {
+        (
+            Self::extract_non_empty_string(params, "cashier_name")
+                .or_else(|| Self::extract_non_empty_string(params, "cashierName")),
+            Self::extract_non_empty_string(params, "cashier_vatin")
+                .or_else(|| Self::extract_non_empty_string(params, "cashierVATIN")),
+        )
+    }
+
+    fn apply_cashier_meta(
+        &self,
+        cashier_name: Option<&str>,
+        cashier_vatin: Option<&str>,
+    ) -> DriverResult<()> {
+        let fptr = self
+            .fptr
+            .as_ref()
+            .ok_or_else(|| DriverError::NotConnected)?;
+
+        let mut has_any = false;
+        if let Some(name) = cashier_name {
+            fptr.set_param_str(LIBFPTR_PARAM_CASHIER_NAME, name)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set cashier name: {}", e)))?;
+            has_any = true;
+        }
+        if let Some(vatin) = cashier_vatin {
+            fptr.set_param_str(LIBFPTR_PARAM_CASHIER_VATIN, vatin)
+                .map_err(|e| DriverError::CommandError(format!("Failed to set cashier VATIN: {}", e)))?;
+            has_any = true;
+        }
+
+        if has_any {
+            fptr.operator_login()
+                .map_err(|e| DriverError::CommandError(format!("Failed to login operator: {}", e)))?;
+        }
+
+        Ok(())
+    }
+
+    fn resolve_close_shift_print_on_tape(&self) -> bool {
+        self.connection_params
+            .as_ref()
+            .map(|p| p.print_close_shift_report)
+            .unwrap_or(false)
     }
 
     async fn execute_print_receipt(&mut self, params: serde_json::Value) -> DriverResult<CommandResult> {
@@ -108,10 +173,19 @@ impl AtolDriver {
                 .unwrap_or("vat20");
             
             let vat_type = match vat_type_str {
+                "vat18" => LIBFPTR_TAX_VAT18,
                 "vat0" => LIBFPTR_TAX_VAT0,
                 "vat10" => LIBFPTR_TAX_VAT10,
+                "vat118" => LIBFPTR_TAX_VAT118,
+                "vat110" => LIBFPTR_TAX_VAT110,
                 "vat20" => LIBFPTR_TAX_VAT20,
+                "vat120" => LIBFPTR_TAX_VAT120,
+                "vat5" => LIBFPTR_TAX_VAT5,
+                "vat7" => LIBFPTR_TAX_VAT7,
+                "vat105" => LIBFPTR_TAX_VAT105,
+                "vat107" => LIBFPTR_TAX_VAT107,
                 "vat22" => LIBFPTR_TAX_VAT22,
+                "vat122" => LIBFPTR_TAX_VAT122,
                 "vat10_110" => LIBFPTR_TAX_VAT10_110,
                 "vat20_120" => LIBFPTR_TAX_VAT20_120,
                 "vat22_122" => LIBFPTR_TAX_VAT22_122,
@@ -275,12 +349,33 @@ impl AtolDriver {
             .ok_or_else(|| DriverError::NotConnected)?;
         
         let start_time = std::time::Instant::now();
+        let print_on_tape = self.resolve_close_shift_print_on_tape();
         
         fptr.set_param_int(LIBFPTR_PARAM_REPORT_TYPE, LIBFPTR_RT_CLOSE_SHIFT as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set report type: {}", e)))?;
+
+        // Allow controlling Z-report printing via command params and device settings.
+        let report_format = if print_on_tape {
+            LIBFPTR_RPF_ELECTRONIC_AND_PRINT
+        } else {
+            LIBFPTR_RPF_ONLY_ELECTRONIC
+        };
+        fptr.set_param_int(LIBFPTR_PARAM_REPORT_ELECTRONICALLY, report_format as u32)
+            .map_err(|e| DriverError::CommandError(format!("Failed to set report print format: {}", e)))?;
         
-        fptr.report()
-            .map_err(|e| DriverError::CommandError(format!("Failed to close shift: {}", e)))?;
+        if let Err(e) = fptr.report() {
+            if Self::is_shift_already_closed_error(&e) {
+                let execution_time = start_time.elapsed().as_millis() as i64;
+                tracing::info!("Atol: Shift is already closed, treating close shift as successful");
+                return Ok(CommandResult::success(json!({
+                    "shift_closed": true,
+                    "already_closed": true,
+                    "print_on_tape": print_on_tape,
+                    "datetime": Utc::now().to_rfc3339()
+                }), execution_time));
+            }
+            return Err(DriverError::CommandError(format!("Failed to close shift: {}", e)));
+        }
         
         let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
@@ -300,6 +395,7 @@ impl AtolDriver {
             "shift_number": shift_number,
             "shift_closed": true,
             "fiscal_document_number": fiscal_document_number,
+            "print_on_tape": print_on_tape,
             "datetime": Utc::now().to_rfc3339()
         });
 
@@ -522,9 +618,25 @@ impl DeviceDriver for AtolDriver {
             return Err(DriverError::NotConnected);
         }
 
+        let command_type = command.command_type.clone();
+        let close_port_after_command = self
+            .connection_params
+            .as_ref()
+            .map(|p| p.close_port_after_command)
+            .unwrap_or(false);
         let params = command.get_params();
+        let (cashier_name, cashier_vatin) = Self::extract_cashier_meta(&params);
+        if cashier_name.is_some() || cashier_vatin.is_some() {
+            tracing::info!(
+                "Atol: cashier meta provided for {} (cashierName={}, cashierVATIN={})",
+                command_type,
+                cashier_name.as_deref().unwrap_or(""),
+                cashier_vatin.as_deref().unwrap_or("")
+            );
+        }
+        self.apply_cashier_meta(cashier_name.as_deref(), cashier_vatin.as_deref())?;
 
-        match command.command_type.as_str() {
+        let mut result = match command.command_type.as_str() {
             "print_receipt" => self.execute_print_receipt(params).await,
             "open_shift" => self.execute_open_shift(params).await,
             "close_shift" => self.execute_close_shift(params).await,
@@ -535,7 +647,59 @@ impl DeviceDriver for AtolDriver {
                 "Unsupported command: {}",
                 cmd
             ))),
+        };
+
+        if let Ok(command_result) = &mut result {
+            if cashier_name.is_some() || cashier_vatin.is_some() {
+                let mut data = command_result
+                    .data
+                    .clone()
+                    .unwrap_or_else(|| json!({}));
+                if !data.is_object() {
+                    data = json!({ "value": data });
+                }
+                if let Some(obj) = data.as_object_mut() {
+                    if let Some(name) = cashier_name {
+                        obj.insert("cashier_name".to_string(), json!(name));
+                    }
+                    if let Some(vatin) = cashier_vatin {
+                        obj.insert("cashier_vatin".to_string(), json!(vatin));
+                    }
+                }
+                command_result.data = Some(data);
+            }
         }
+
+        let should_reset_connection = close_port_after_command
+            || matches!(command_type.as_str(), "close_shift" | "z_report")
+            || matches!(&result, Err(DriverError::CommandError(_)));
+
+        if should_reset_connection {
+            if close_port_after_command {
+                tracing::info!(
+                    "Atol: close_port_after_command enabled, closing connection after {}",
+                    command_type
+                );
+            } else if matches!(&result, Err(DriverError::CommandError(_))) {
+                tracing::warn!(
+                    "Atol: Command failed with command error, resetting connection for next command"
+                );
+            } else {
+                tracing::info!(
+                    "Atol: Finalizing {} with connection reset to avoid stale driver state",
+                    command_type
+                );
+            }
+            if let Err(e) = self.disconnect().await {
+                tracing::warn!(
+                    "Atol: Failed to reset connection after {}: {}",
+                    command_type,
+                    e
+                );
+            }
+        }
+
+        result
     }
 
     async fn get_device_status(&mut self) -> DriverResult<DeviceStatus> {

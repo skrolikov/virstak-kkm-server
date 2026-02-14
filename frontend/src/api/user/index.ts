@@ -1,15 +1,13 @@
-import type { AppRouteRecordRaw } from "#src/router/types";
-import type { AuthType, LoginInfo, UserInfoType } from "./types";
+import type { LoginInfo, UserInfoType } from "./types";
 
 import { request } from "#src/utils/request";
-import { REFRESH_TOKEN_PATH } from "#src/utils/request/constants";
 
 export * from "./types";
 
 export function fetchLogin(data: LoginInfo) {
 	return request
 		.post("auth/login", { json: data })
-		.json<{ token: string; refresh_token: string; user: UserInfoType }>();
+		.json<{ token: string, refresh_token: string, user: UserInfoType }>();
 }
 
 export function fetchLogout() {

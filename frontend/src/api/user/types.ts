@@ -1,3 +1,5 @@
+import type { AppRouteRecordRaw } from "#src/router/types";
+
 export interface AuthType {
 	token: string
 	refreshToken: string
@@ -9,8 +11,6 @@ export interface LoginInfo {
 }
 
 export type UserRole = "administrator" | "operator";
-
-import type { AppRouteRecordRaw } from "#src/router/types";
 
 export interface UserInfoType {
 	id: string

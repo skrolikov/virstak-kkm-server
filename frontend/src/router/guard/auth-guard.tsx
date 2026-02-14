@@ -1,4 +1,5 @@
-import { fetchAsyncRoutes, type UserInfoType } from "#src/api/user";
+import type { UserInfoType } from "#src/api/user";
+import { fetchAsyncRoutes } from "#src/api/user";
 import { useCurrentRoute } from "#src/hooks/use-current-route";
 import { hideLoading } from "#src/plugins/hide-loading";
 import { setupLoading } from "#src/plugins/loading";

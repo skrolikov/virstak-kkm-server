@@ -1,10 +1,11 @@
-import { Card, Col, Row, Spin, Statistic } from "antd";
+import type { DashboardStats } from "#src/api/home";
+import { fetchDashboardStats } from "#src/api/home";
+import { BasicContent } from "#src/components/basic-content";
 import { DesktopOutlined, DisconnectOutlined, WifiOutlined } from "@ant-design/icons";
+import { Card, Col, Row, Spin, Statistic } from "antd";
+
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { fetchDashboardStats, type DashboardStats } from "#src/api/home";
-import { BasicContent } from "#src/components/basic-content";
 
 export default function Home() {
 	const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -15,9 +16,11 @@ export default function Home() {
 		try {
 			const data = await fetchDashboardStats();
 			setStats(data);
-		} catch (error) {
+		}
+		catch (error) {
 			console.error("Failed to load dashboard stats:", error);
-		} finally {
+		}
+		finally {
 			setLoading(false);
 		}
 	};

@@ -64,7 +64,10 @@ pub struct CommandStatusResponse {
         (status = 403, description = "Доступ к устройству запрещен"),
         (status = 404, description = "Устройство не найдено"),
     ),
-    security(("bearer_auth" = []))
+    security(
+        ("bearer_auth" = []),
+        ("basic_auth" = [])
+    )
 )]
 pub async fn submit_command(
     State(state): State<AppState>,
@@ -165,6 +168,29 @@ pub async fn submit_command(
 }
 
 #[utoipa::path(
+    post,
+    path = "/api/v1/commands",
+    tag = "commands",
+    request_body = SubmitCommandRequest,
+    responses(
+        (status = 200, description = "Команда отправлена в очередь", body = SubmitCommandResponse),
+        (status = 403, description = "Доступ к устройству запрещен"),
+        (status = 404, description = "Устройство не найдено"),
+    ),
+    security(
+        ("bearer_auth" = []),
+        ("basic_auth" = [])
+    )
+)]
+pub async fn submit_command_v1(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Json(payload): Json<SubmitCommandRequest>,
+) -> Result<Json<SubmitCommandResponse>> {
+    submit_command(State(state), Extension(user), Json(payload)).await
+}
+
+#[utoipa::path(
     get,
     path = "/api/commands/{id}",
     tag = "commands",
@@ -176,7 +202,10 @@ pub async fn submit_command(
         (status = 403, description = "Доступ запрещен"),
         (status = 404, description = "Команда не найдена"),
     ),
-    security(("bearer_auth" = []))
+    security(
+        ("bearer_auth" = []),
+        ("basic_auth" = [])
+    )
 )]
 pub async fn get_command(
     State(state): State<AppState>,
@@ -218,4 +247,29 @@ pub async fn get_command(
     };
 
     Ok(Json(response))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/commands/{id}",
+    tag = "commands",
+    params(
+        ("id" = String, Path, description = "ID команды")
+    ),
+    responses(
+        (status = 200, description = "Статус команды", body = CommandStatusResponse),
+        (status = 403, description = "Доступ запрещен"),
+        (status = 404, description = "Команда не найдена"),
+    ),
+    security(
+        ("bearer_auth" = []),
+        ("basic_auth" = [])
+    )
+)]
+pub async fn get_command_v1(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(id): Path<String>,
+) -> Result<Json<CommandStatusResponse>> {
+    get_command(State(state), Extension(user), Path(id)).await
 }

@@ -1,20 +1,21 @@
-import { useEffect, useState } from "react";
-import { Modal, Form, Input, Select, Switch, message, Transfer, Button, Space } from "antd";
+import type { DeviceTypeInfo } from "#src/api/home";
 import type { TransferProps } from "antd";
-import { fetchUsers, fetchUser, createUser, updateUser, fetchDevices, fetchDeviceTypes, fetchDeviceProtocols, type User, type Device, type DeviceTypeInfo, type DeviceProtocolInfo } from "#src/api/home";
+import { createUser, fetchDevices, fetchDeviceTypes, fetchUser, updateUser } from "#src/api/home";
+import { Button, Form, Input, message, Modal, Select, Switch, Transfer } from "antd";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface UserFormModalProps {
-	open: boolean;
-	userId?: string | null;
-	onCancel: () => void;
-	onSuccess: () => void;
+	open: boolean
+	userId?: string | null
+	onCancel: () => void
+	onSuccess: () => void
 }
 
 interface DeviceOption {
-	key: string;
-	title: string;
-	description: string;
+	key: string
+	title: string
+	description: string
 }
 
 export default function UserFormModal({ open, userId, onCancel, onSuccess }: UserFormModalProps) {
@@ -41,7 +42,8 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 		try {
 			const types = await fetchDeviceTypes();
 			setDeviceTypes(types);
-		} catch (error) {
+		}
+		catch (error) {
 			console.error("Failed to load device types:", error);
 		}
 	};
@@ -50,7 +52,8 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 	useEffect(() => {
 		if (open && userId) {
 			loadUser(userId);
-		} else if (open) {
+		}
+		else if (open) {
 			form.resetFields();
 			setSelectedDeviceIds([]);
 			setRole("operator");
@@ -67,9 +70,11 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 				description: device.serial_number || "No serial number",
 			}));
 			setAllDevices(deviceOptions);
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("devices.error.load", "Error loading devices"));
-		} finally {
+		}
+		finally {
 			setDevicesLoading(false);
 		}
 	};
@@ -85,7 +90,8 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 				role: user.role,
 				is_active: user.is_active,
 			});
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("users.error.load", "Error loading user"));
 		}
 	};
@@ -120,17 +126,20 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 					is_active: values.is_active,
 				});
 				message.success(t("users.success.updated", "User updated"));
-			} else {
+			}
+			else {
 				await createUser(userData);
 				message.success(t("users.success.created", "User created"));
 			}
 
 			onSuccess();
 			onCancel();
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			console.error("Form validation failed:", error);
 			message.error(error.response?.data?.error?.message || t("users.error.save", "Error saving user"));
-		} finally {
+		}
+		finally {
 			setLoading(false);
 		}
 	};
@@ -234,7 +243,7 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 							dataSource={allDevices}
 							targetKeys={selectedDeviceIds}
 							onChange={handleTransferChange}
-							render={(item) => `${item.title}`}
+							render={item => `${item.title}`}
 							listStyle={{
 								width: 300,
 								height: 300,

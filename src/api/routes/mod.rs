@@ -57,10 +57,6 @@ pub fn create_router(state: AppState) -> Router {
         // Device types routes
         .route("/api/device-types", get(handlers::device_types::get_device_types))
         .route("/api/device-protocols", get(handlers::device_types::get_device_protocols))
-
-        // Command routes
-        .route("/api/commands", post(handlers::commands::submit_command))
-        .route("/api/commands/:id", get(handlers::commands::get_command))
         
         // Operation routes
         .route("/api/operations", get(handlers::operations::list_operations))
@@ -74,8 +70,18 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/users/:id", delete(handlers::users::delete_user))
         
         .layer(axum_middleware::from_fn_with_state(
-            auth_state,
+            auth_state.clone(),
             middleware::auth_middleware,
+        ))
+        .with_state(state.clone());
+
+    // Command routes support JWT Bearer and Basic auth.
+    let command_routes = Router::new()
+        .route("/api/v1/commands", post(handlers::commands::submit_command_v1))
+        .route("/api/v1/commands/:id", get(handlers::commands::get_command_v1))
+        .layer(axum_middleware::from_fn_with_state(
+            auth_state.clone(),
+            middleware::auth_middleware_bearer_or_basic,
         ))
         .with_state(state.clone());
 
@@ -135,6 +141,7 @@ pub fn create_router(state: AppState) -> Router {
         // Serve frontend at /ui path with SPA fallback (public, no auth required)
         // Must be before protected_routes to avoid auth middleware
         .nest("/ui", ui_routes)
+        .merge(command_routes)
         .merge(protected_routes)
         .layer(cors)
         .with_state(state)

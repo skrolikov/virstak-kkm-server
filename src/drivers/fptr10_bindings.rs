@@ -23,6 +23,7 @@ pub const LIBFPTR_PARAM_FISCAL_SIGN: i32 = 65626;
 pub const LIBFPTR_PARAM_RECEIPT_SUM: i32 = 65600;
 pub const LIBFPTR_PARAM_REGISTRATION_NUMBER: i32 = 65756;
 pub const LIBFPTR_PARAM_REPORT_TYPE: i32 = 65546;
+pub const LIBFPTR_PARAM_REPORT_ELECTRONICALLY: i32 = 65749;
 pub const LIBFPTR_PARAM_RECEIPT_TYPE: i32 = 65545;
 pub const LIBFPTR_PARAM_COMMODITY_NAME: i32 = 65631;
 pub const LIBFPTR_PARAM_QUANTITY: i32 = 65633;
@@ -33,6 +34,8 @@ pub const LIBFPTR_PARAM_PAYMENT_SUM: i32 = 65565;
 pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 65610;
 pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 65611;
 pub const LIBFPTR_PARAM_FN_NUMBER: i32 = 65893;
+pub const LIBFPTR_PARAM_CASHIER_NAME: i32 = 1021;
+pub const LIBFPTR_PARAM_CASHIER_VATIN: i32 = 1203;
 
 // Settings
 pub const LIBFPTR_SETTING_MODEL: &str = "Model";
@@ -62,14 +65,23 @@ pub const LIBFPTR_PT_CASH: i32 = 0;
 pub const LIBFPTR_PT_ELECTRONICALLY: i32 = 1;
 
 // Tax types
+pub const LIBFPTR_TAX_VAT18: i32 = 1;
 pub const LIBFPTR_TAX_NO: i32 = 6;
-pub const LIBFPTR_TAX_VAT0: i32 = 1;
+pub const LIBFPTR_TAX_VAT0: i32 = 5;
 pub const LIBFPTR_TAX_VAT10: i32 = 2;
+pub const LIBFPTR_TAX_VAT118: i32 = 3;
+pub const LIBFPTR_TAX_VAT110: i32 = 4;
 pub const LIBFPTR_TAX_VAT20: i32 = 7;
-pub const LIBFPTR_TAX_VAT22: i32 = 8;
-pub const LIBFPTR_TAX_VAT10_110: i32 = 5;
-pub const LIBFPTR_TAX_VAT20_120: i32 = 4;
-pub const LIBFPTR_TAX_VAT22_122: i32 = 9;
+pub const LIBFPTR_TAX_VAT120: i32 = 8;
+pub const LIBFPTR_TAX_VAT5: i32 = 9;
+pub const LIBFPTR_TAX_VAT7: i32 = 10;
+pub const LIBFPTR_TAX_VAT105: i32 = 11;
+pub const LIBFPTR_TAX_VAT107: i32 = 12;
+pub const LIBFPTR_TAX_VAT22: i32 = 13;
+pub const LIBFPTR_TAX_VAT122: i32 = 14;
+pub const LIBFPTR_TAX_VAT10_110: i32 = 4;
+pub const LIBFPTR_TAX_VAT20_120: i32 = 8;
+pub const LIBFPTR_TAX_VAT22_122: i32 = 14;
 
 // Payment method types (признак способа расчета)
 pub const LIBFPTR_PMT_FULL_PAYMENT: i32 = 1;
@@ -97,7 +109,43 @@ pub const LIBFPTR_PO_ANOTHER: i32 = 12;
 pub const LIBFPTR_RT_CLOSE_SHIFT: i32 = 0;
 pub const LIBFPTR_RT_X: i32 = 1;
 
+// Report print format
+pub const LIBFPTR_RPF_ELECTRONIC_AND_PRINT: i32 = 0;
+pub const LIBFPTR_RPF_ONLY_ELECTRONIC: i32 = 1;
+pub const LIBFPTR_RPF_ONLY_PRINT: i32 = 2;
+
 // Model types
+pub const LIBFPTR_MODEL_ATOL_47FA: i32 = 48;
+pub const LIBFPTR_MODEL_ALLIANCE_20F: i32 = 50;
+pub const LIBFPTR_MODEL_ATOL_25F: i32 = 57;
+pub const LIBFPTR_MODEL_ATOL_30F: i32 = 61;
+pub const LIBFPTR_MODEL_ATOL_55F: i32 = 62;
+pub const LIBFPTR_MODEL_ATOL_22F: i32 = 63;
+pub const LIBFPTR_MODEL_ATOL_52F: i32 = 64;
+pub const LIBFPTR_MODEL_ATOL_55V2F: i32 = 66;
+pub const LIBFPTR_MODEL_ATOL_11F: i32 = 67;
+pub const LIBFPTR_MODEL_ATOL_77F: i32 = 69;
+pub const LIBFPTR_MODEL_ATOL_42FA: i32 = 70;
+pub const LIBFPTR_MODEL_ATOL_90F: i32 = 72;
+pub const LIBFPTR_MODEL_ATOL_60F: i32 = 75;
+pub const LIBFPTR_MODEL_KAZNACHEY_FA: i32 = 76;
+pub const LIBFPTR_MODEL_ATOL_42FS: i32 = 77;
+pub const LIBFPTR_MODEL_ATOL_15F: i32 = 78;
+pub const LIBFPTR_MODEL_ATOL_50F: i32 = 80;
+pub const LIBFPTR_MODEL_ATOL_20F: i32 = 81;
+pub const LIBFPTR_MODEL_ATOL_91F: i32 = 82;
+pub const LIBFPTR_MODEL_ATOL_92F: i32 = 84;
+pub const LIBFPTR_MODEL_ATOL_SIGMA_10: i32 = 86;
+pub const LIBFPTR_MODEL_ATOL_27F: i32 = 87;
+pub const LIBFPTR_MODEL_ATOL_PT_5F: i32 = 89;
+pub const LIBFPTR_MODEL_ATOL_SIGMA_7F: i32 = 90;
+pub const LIBFPTR_MODEL_ATOL_SIGMA_8F: i32 = 91;
+pub const LIBFPTR_MODEL_ATOL_STB_6F: i32 = 92;
+pub const LIBFPTR_MODEL_ATOL_1F: i32 = 93;
+pub const LIBFPTR_MODEL_ATOL_22V2F: i32 = 95;
+pub const LIBFPTR_MODEL_ATOL_2F: i32 = 96;
+pub const LIBFPTR_MODEL_ATOL_35F: i32 = 97;
+pub const LIBFPTR_MODEL_ATOL_27_FP7_F: i32 = 99;
 pub const LIBFPTR_MODEL_ATOL_AUTO: i32 = 500;
 
 // Function types
@@ -121,6 +169,7 @@ type PaymentFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type CloseReceiptFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type OpenShiftFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type ReportFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
+type OperatorLoginFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 
 /// FFI wrapper for fptr10.dll
 pub struct Fptr10Library {
@@ -146,6 +195,7 @@ pub struct Fptr10Library {
     close_receipt: Symbol<'static, CloseReceiptFn>,
     open_shift: Symbol<'static, OpenShiftFn>,
     report: Symbol<'static, ReportFn>,
+    operator_login: Symbol<'static, OperatorLoginFn>,
 }
 
 unsafe impl Send for Fptr10Library {}
@@ -285,6 +335,12 @@ impl Fptr10Library {
                 .get(b"libfptr_report\0")
                 .map_err(|e| format!("Failed to load libfptr_report: {}", e))?
         };
+
+        let operator_login: Symbol<OperatorLoginFn> = unsafe {
+            library_arc
+                .get(b"libfptr_operator_login\0")
+                .map_err(|e| format!("Failed to load libfptr_operator_login: {}", e))?
+        };
         
         // Leak symbols to get 'static lifetime (they're valid as long as library is loaded)
         let create: Symbol<'static, CreateFn> = unsafe { std::mem::transmute(create) };
@@ -307,6 +363,7 @@ impl Fptr10Library {
         let close_receipt: Symbol<'static, CloseReceiptFn> = unsafe { std::mem::transmute(close_receipt) };
         let open_shift: Symbol<'static, OpenShiftFn> = unsafe { std::mem::transmute(open_shift) };
         let report: Symbol<'static, ReportFn> = unsafe { std::mem::transmute(report) };
+        let operator_login: Symbol<'static, OperatorLoginFn> = unsafe { std::mem::transmute(operator_login) };
         
         // Create driver instance
         let mut handle: *mut std::ffi::c_void = std::ptr::null_mut();
@@ -339,6 +396,7 @@ impl Fptr10Library {
             close_receipt,
             open_shift,
             report,
+            operator_login,
         })
     }
     
@@ -537,6 +595,15 @@ impl Fptr10Library {
     /// Generate report
     pub fn report(&self) -> Result<(), String> {
         let result = unsafe { (self.report)(self.handle) };
+        if result != LIBFPTR_OK {
+            self.check_error()?;
+        }
+        Ok(())
+    }
+
+    /// Login operator (cashier)
+    pub fn operator_login(&self) -> Result<(), String> {
+        let result = unsafe { (self.operator_login)(self.handle) };
         if result != LIBFPTR_OK {
             self.check_error()?;
         }

@@ -1,9 +1,10 @@
-import { Form, Input, InputNumber, Select, Divider, FormInstance } from "antd";
+import type { FormInstance } from "antd";
+import { Divider, Form, Input, InputNumber, Select } from "antd";
 
 const { Option } = Select;
 
 interface ShtrihMDeviceFormProps {
-	form: FormInstance;
+	form: FormInstance
 }
 
 export default function ShtrihMDeviceForm({ form }: ShtrihMDeviceFormProps) {

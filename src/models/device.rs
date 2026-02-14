@@ -108,16 +108,6 @@ impl Default for ConnectionParams {
 /// Параметры подключения к фискальному регистратору Atol
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct AtolConnectionParams {
-    // Remote server settings
-    /// Использовать удаленный сервер ФР
-    #[schema(example = false)]
-    pub use_remote_server: bool,
-    /// Хост удаленного сервера
-    pub remote_host: Option<String>,
-    /// Таймаут удаленного соединения (мс)
-    #[schema(example = 5000)]
-    pub remote_timeout_ms: u32,
-
     // Connection settings
     /// Модель устройства ("Автоматически" или конкретная модель)
     #[schema(example = "Автоматически")]
@@ -175,9 +165,10 @@ pub struct AtolConnectionParams {
     /// Устройство эквайринга
     #[schema(example = "Не использовать")]
     pub acquiring_device: String,
-    /// Закрытие дня при закрытии смены
+    /// Печать отчета о закрытии смены
     #[schema(example = false)]
-    pub end_of_day_on_shift_close: bool,
+    #[serde(alias = "end_of_day_on_shift_close")]
+    pub print_close_shift_report: bool,
 
     // Additional settings
     /// Печать чека на ленте
@@ -210,36 +201,45 @@ pub struct AtolConnectionParams {
     pub dont_read_qr_code: bool,
 }
 
+// Atol string option values (aligned with frontend enums)
+pub const ATOL_MODEL_AUTO: &str = "auto";
+pub const ATOL_USB_PORT_AUTO: &str = "auto";
+pub const ATOL_OFD_CHANNEL_AUTO: &str = "auto";
+pub const ATOL_PAPER_WIDTH_AUTO: &str = "auto";
+pub const ATOL_REPLACE_SIG_CALC_OBJECT_DO_NOT_REPLACE: &str = "do_not_replace";
+pub const ATOL_ACQUIRING_MODE_WITHOUT_ACQUIRING: &str = "without_acquiring";
+pub const ATOL_ACQUIRING_DEVICE_ANY: &str = "any";
+pub const ATOL_PRINT_RECEIPT_MODE_FROM_COMMAND_OR_PRINT: &str = "from_command_or_print";
+pub const ATOL_CASH_WITHDRAWAL_ON_SHIFT_CLOSE_DO_NOTHING: &str = "do_nothing";
+pub const ATOL_FISCAL_NON_FISCAL_RECEIPT_FISCAL: &str = "fiscal";
+
 impl Default for AtolConnectionParams {
     fn default() -> Self {
         Self {
-            use_remote_server: false,
-            remote_host: None,
-            remote_timeout_ms: 10000,
-            model: "Автоматически (АТОЛ)".to_string(),
+            model: ATOL_MODEL_AUTO.to_string(),
             connection_type: ConnectionType::Usb,
             ip_address: None,
             ip_port: Some(5555),
             com_port: None,
             com_speed: Some(115200),
-            usb_port: Some("Автоматически".to_string()),
+            usb_port: Some(ATOL_USB_PORT_AUTO.to_string()),
             bluetooth_mac: None,
-            ofd_channel: "Автоматически".to_string(),
+            ofd_channel: ATOL_OFD_CHANNEL_AUTO.to_string(),
             command_timeout_ms: 15000,
             close_port_after_command: false,
             access_password: String::new(),
             admin_password: 30,
             print_qr_code: true,
-            paper_width: "Определять автоматически".to_string(),
-            replace_sig_calc_object: "Не заменять".to_string(),
-            use_acquiring: "Без эквайринга".to_string(),
-            acquiring_device: "Любое устройство эквайринга".to_string(),
-            end_of_day_on_shift_close: false,
-            print_receipt_on_tape: "Из команды. Если там нет - Печатать.".to_string(),
-            cash_withdrawal_on_shift_close: "Ничего не делать".to_string(),
+            paper_width: ATOL_PAPER_WIDTH_AUTO.to_string(),
+            replace_sig_calc_object: ATOL_REPLACE_SIG_CALC_OBJECT_DO_NOT_REPLACE.to_string(),
+            use_acquiring: ATOL_ACQUIRING_MODE_WITHOUT_ACQUIRING.to_string(),
+            acquiring_device: ATOL_ACQUIRING_DEVICE_ANY.to_string(),
+            print_close_shift_report: false,
+            print_receipt_on_tape: ATOL_PRINT_RECEIPT_MODE_FROM_COMMAND_OR_PRINT.to_string(),
+            cash_withdrawal_on_shift_close: ATOL_CASH_WITHDRAWAL_ON_SHIFT_CLOSE_DO_NOTHING.to_string(),
             set_datetime_on_shift_close: false,
             reset_error_on_shift_open_close: false,
-            fiscal_non_fiscal_receipt: "Печать фискального чека".to_string(),
+            fiscal_non_fiscal_receipt: ATOL_FISCAL_NON_FISCAL_RECEIPT_FISCAL.to_string(),
             command_routing: None,
             device_name: None,
             device_password: None,

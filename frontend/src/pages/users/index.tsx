@@ -1,10 +1,11 @@
+import type { User } from "#src/api/home";
+import { deleteUser, fetchUsers } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
-import { fetchUsers, deleteUser, type User } from "#src/api/home";
-import { Button, Popconfirm, Space, Table, Tag, Tooltip, message } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined, DesktopOutlined } from "@ant-design/icons";
+import UserFormModal from "#src/components/users/UserFormModal";
+import { DeleteOutlined, DesktopOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import UserFormModal from "#src/components/users/UserFormModal";
 
 export default function UsersPage() {
 	const [users, setUsers] = useState<User[]>([]);
@@ -22,9 +23,11 @@ export default function UsersPage() {
 		try {
 			const data = await fetchUsers();
 			setUsers(data);
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("users.error.load", "Error loading users"));
-		} finally {
+		}
+		finally {
 			setLoading(false);
 		}
 	};
@@ -34,7 +37,8 @@ export default function UsersPage() {
 			await deleteUser(id);
 			message.success(t("users.success.deleted", "User deleted"));
 			loadUsers();
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("users.error.delete", "Error deleting user"));
 		}
 	};
@@ -110,7 +114,9 @@ export default function UsersPage() {
 				return (
 					<Tooltip title={`${t("users.access_to", "Access to")} ${deviceIds.length} ${t("users.devices_count", "device(s)")}`}>
 						<Tag color="green" icon={<DesktopOutlined />}>
-							{deviceIds.length} {deviceIds.length === 1 ? t("users.device", "device") : t("users.devices", "devices")}
+							{deviceIds.length}
+							{" "}
+							{deviceIds.length === 1 ? t("users.device", "device") : t("users.devices", "devices")}
 						</Tag>
 					</Tooltip>
 				);
@@ -185,7 +191,7 @@ export default function UsersPage() {
 				pagination={{
 					pageSize: 10,
 					showSizeChanger: true,
-					showTotal: (total) => `${t("users.total", "Total users")}: ${total}`,
+					showTotal: total => `${t("users.total", "Total users")}: ${total}`,
 				}}
 			/>
 

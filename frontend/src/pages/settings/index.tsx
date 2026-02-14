@@ -1,6 +1,7 @@
+import type { ServerConfig } from "#src/api/home";
+import { fetchSettings, updateSettings } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
-import { fetchSettings, updateSettings, type ServerConfig } from "#src/api/home";
-import { Button, Card, Form, Input, InputNumber, Space, message } from "antd";
+import { Button, Card, Form, Input, InputNumber, message, Space } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +22,8 @@ export default function SettingsPage() {
 				port: data.server.port,
 				command_timeout: data.server.command_timeout,
 			});
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("settings.error.load", "Error loading settings"));
 		}
 	};
@@ -31,9 +33,11 @@ export default function SettingsPage() {
 		try {
 			await updateSettings(values);
 			message.success(t("settings.success.saved", "Settings saved"));
-		} catch (error: any) {
+		}
+		catch (error: any) {
 			message.error(t("settings.error.save", "Error saving settings"));
-		} finally {
+		}
+		finally {
 			setLoading(false);
 		}
 	};

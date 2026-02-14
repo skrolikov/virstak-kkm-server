@@ -40,7 +40,7 @@ export default function LayoutFooter({ className }: LayoutFooterProps) {
 				companyName
 					? (
 						<span>
-								{companyName}
+							{companyName}
 						</span>
 					)
 					: null

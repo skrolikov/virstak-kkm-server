@@ -83,28 +83,28 @@ export function testDeviceConnection(protocol: string, connectionParams: any, de
 				protocol,
 				connection_params: connectionParams,
 				device_id: deviceId,
-			}
+			},
 		})
 		.json<{
-			success: boolean;
-			message: string;
-			serial_number?: string;
-			model?: string;
-		}>();
+		success: boolean
+		message: string
+		serial_number?: string
+		model?: string
+	}>();
 }
 
 export interface DeviceTypeInfo {
-	value: string;
-	label: string;
-	description: string;
+	value: string
+	label: string
+	description: string
 }
 
 export interface DeviceProtocolInfo {
-	value: string;
-	label: string;
-	description: string;
-	category: string;
-	disabled: boolean;
+	value: string
+	label: string
+	description: string
+	category: string
+	disabled: boolean
 }
 
 export function fetchDeviceTypes() {
@@ -121,13 +121,13 @@ export function fetchDeviceProtocols() {
 
 // Settings API
 export interface ServerConfig {
-	host: string;
-	port: number;
-	command_timeout: number;
+	host: string
+	port: number
+	command_timeout: number
 }
 
 export interface SettingsConfig {
-	server: ServerConfig;
+	server: ServerConfig
 }
 
 export function fetchSettings() {
@@ -144,14 +144,14 @@ export function updateSettings(settings: Partial<ServerConfig>) {
 
 // Users API
 export interface User {
-	id: string;
-	username: string;
-	email?: string;
-	role: "administrator" | "operator";
-	is_active: boolean;
-	device_ids: string[];
-	last_login?: string;
-	created_at: string;
+	id: string
+	username: string
+	email?: string
+	role: "administrator" | "operator"
+	is_active: boolean
+	device_ids: string[]
+	last_login?: string
+	created_at: string
 }
 
 export function fetchUsers() {
@@ -167,11 +167,11 @@ export function fetchUser(id: string) {
 }
 
 export function createUser(user: {
-	username: string;
-	password: string;
-	email?: string;
-	role: "administrator" | "operator";
-	device_ids?: string[];
+	username: string
+	password: string
+	email?: string
+	role: "administrator" | "operator"
+	device_ids?: string[]
 }) {
 	return request
 		.post("users", { json: user })
@@ -179,12 +179,12 @@ export function createUser(user: {
 }
 
 export function updateUser(id: string, user: {
-	username?: string;
-	password?: string;
-	email?: string;
-	role?: "administrator" | "operator";
-	is_active?: boolean;
-	device_ids?: string[];
+	username?: string
+	password?: string
+	email?: string
+	role?: "administrator" | "operator"
+	is_active?: boolean
+	device_ids?: string[]
 }) {
 	return request
 		.put(`users/${id}`, { json: user })
