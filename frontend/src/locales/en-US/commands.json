@@ -1,0 +1,22 @@
+{
+	"title": "Command History",
+	"not_defined": "Not defined",
+	"error": {
+		"load": "Failed to load command history"
+	},
+	"table": {
+		"code": "Code",
+		"date": "Date",
+		"type": "Type",
+		"model": "Model",
+		"serial_number": "Serial number",
+		"command": "Command"
+	},
+	"details": {
+		"title": "Command details",
+		"result": "Execution result",
+		"request": "Request",
+		"response": "Response",
+		"execution_result": "Execution details"
+	}
+}

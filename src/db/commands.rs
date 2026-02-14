@@ -1,6 +1,24 @@
 use crate::models::Command;
 use crate::db::DbPool;
 use anyhow::Result;
+use chrono::{DateTime, Utc};
+use sqlx::FromRow;
+
+#[derive(Debug, Clone, FromRow)]
+pub struct CommandWithDeviceRow {
+    pub command_id: String,
+    pub device_id: String,
+    pub command_type: String,
+    pub status: String,
+    pub params: String,
+    pub result: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub device_code: Option<String>,
+    pub device_type: Option<String>,
+    pub device_protocol: Option<String>,
+    pub device_serial_number: Option<String>,
+    pub device_connection_params: Option<String>,
+}
 
 pub async fn create_command(pool: &DbPool, command: &Command) -> Result<()> {
     sqlx::query(
@@ -76,4 +94,129 @@ pub async fn list_pending_commands(pool: &DbPool) -> Result<Vec<Command>> {
     .await?;
 
     Ok(commands)
+}
+
+pub async fn list_commands_with_device(pool: &DbPool, limit: i64) -> Result<Vec<CommandWithDeviceRow>> {
+    let commands = sqlx::query_as::<_, CommandWithDeviceRow>(
+        r#"
+        SELECT
+            c.id AS command_id,
+            c.device_id,
+            c.command_type,
+            c.status,
+            c.params,
+            c.result,
+            c.created_at,
+            d.name AS device_code,
+            d.device_type,
+            d.protocol AS device_protocol,
+            d.serial_number AS device_serial_number,
+            d.connection_params AS device_connection_params
+        FROM commands c
+        LEFT JOIN devices d ON d.id = c.device_id
+        ORDER BY c.created_at DESC
+        LIMIT ?
+        "#
+    )
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(commands)
+}
+
+pub async fn list_commands_with_device_paginated(
+    pool: &DbPool,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<CommandWithDeviceRow>> {
+    let commands = sqlx::query_as::<_, CommandWithDeviceRow>(
+        r#"
+        SELECT
+            c.id AS command_id,
+            c.device_id,
+            c.command_type,
+            c.status,
+            c.params,
+            c.result,
+            c.created_at,
+            d.name AS device_code,
+            d.device_type,
+            d.protocol AS device_protocol,
+            d.serial_number AS device_serial_number,
+            d.connection_params AS device_connection_params
+        FROM commands c
+        LEFT JOIN devices d ON d.id = c.device_id
+        ORDER BY c.created_at DESC
+        LIMIT ? OFFSET ?
+        "#
+    )
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(commands)
+}
+
+pub async fn count_commands(pool: &DbPool) -> Result<i64> {
+    let (count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM commands")
+        .fetch_one(pool)
+        .await?;
+
+    Ok(count)
+}
+
+pub async fn list_commands_with_device_paginated_for_user(
+    pool: &DbPool,
+    user_id: &str,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<CommandWithDeviceRow>> {
+    let commands = sqlx::query_as::<_, CommandWithDeviceRow>(
+        r#"
+        SELECT
+            c.id AS command_id,
+            c.device_id,
+            c.command_type,
+            c.status,
+            c.params,
+            c.result,
+            c.created_at,
+            d.name AS device_code,
+            d.device_type,
+            d.protocol AS device_protocol,
+            d.serial_number AS device_serial_number,
+            d.connection_params AS device_connection_params
+        FROM commands c
+        INNER JOIN user_devices ud ON ud.device_id = c.device_id
+        LEFT JOIN devices d ON d.id = c.device_id
+        WHERE ud.user_id = ?
+        ORDER BY c.created_at DESC
+        LIMIT ? OFFSET ?
+        "#
+    )
+    .bind(user_id)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(commands)
+}
+
+pub async fn count_commands_for_user(pool: &DbPool, user_id: &str) -> Result<i64> {
+    let (count,): (i64,) = sqlx::query_as(
+        r#"
+        SELECT COUNT(*)
+        FROM commands c
+        INNER JOIN user_devices ud ON ud.device_id = c.device_id
+        WHERE ud.user_id = ?
+        "#
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(count)
 }

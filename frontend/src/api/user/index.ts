@@ -38,6 +38,15 @@ export function fetchAsyncRoutes() {
 				},
 			},
 			{
+				path: "/commands",
+				component: "/commands/index.tsx",
+				handle: {
+					icon: "HistoryOutlined",
+					title: "common.menu.commands",
+					order: 25,
+				},
+			},
+			{
 				path: "/users",
 				component: "/users/index.tsx",
 				handle: {

@@ -24,6 +24,27 @@ export interface Device {
 	created_at: string
 	updated_at: string
 }
+
+export interface CommandHistoryItem {
+	id: string
+	code?: string
+	date: string
+	device_type?: string
+	model?: string
+	serial_number?: string
+	command: string
+	status: string
+	request: any
+	response?: any
+	execution_result?: any
+}
+
+export interface CommandHistoryListResponse {
+	page: number
+	page_size: number
+	total: number
+	items: CommandHistoryItem[]
+}
 export function fetchPie(data: { by: string | number }) {
 	return request
 		.get("home/pie", { searchParams: data })
@@ -91,6 +112,12 @@ export function testDeviceConnection(protocol: string, connectionParams: any, de
 		serial_number?: string
 		model?: string
 	}>();
+}
+
+export function fetchCommandHistory(page = 1, pageSize = 25) {
+	return request
+		.get("v1/commands", { searchParams: { page, page_size: pageSize } })
+		.json<CommandHistoryListResponse>();
 }
 
 export interface DeviceTypeInfo {

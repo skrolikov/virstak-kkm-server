@@ -25,6 +25,7 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
         crate::api::handlers::settings::update_settings,
         
         // Commands
+        crate::api::handlers::commands::list_commands_v1,
         crate::api::handlers::commands::submit_command_v1,
         crate::api::handlers::commands::get_command_v1,
         
@@ -64,6 +65,9 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
             crate::api::handlers::settings::UpdateSettingsRequest,
             
             // Commands
+            crate::api::handlers::commands::ListCommandsQuery,
+            crate::api::handlers::commands::ListCommandsResponse,
+            crate::api::handlers::commands::CommandHistoryResponse,
             crate::api::handlers::commands::SubmitCommandRequest,
             crate::api::handlers::commands::SubmitCommandResponse,
             crate::api::handlers::commands::CommandStatusResponse,

@@ -77,7 +77,7 @@ pub fn create_router(state: AppState) -> Router {
 
     // Command routes support JWT Bearer and Basic auth.
     let command_routes = Router::new()
-        .route("/api/v1/commands", post(handlers::commands::submit_command_v1))
+        .route("/api/v1/commands", post(handlers::commands::submit_command_v1).get(handlers::commands::list_commands_v1))
         .route("/api/v1/commands/:id", get(handlers::commands::get_command_v1))
         .layer(axum_middleware::from_fn_with_state(
             auth_state.clone(),

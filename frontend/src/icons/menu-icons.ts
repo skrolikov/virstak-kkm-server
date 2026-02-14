@@ -8,6 +8,7 @@ import {
 	DashboardOutlined,
 	EyeOutlined,
 	FileTextOutlined,
+	HistoryOutlined,
 	HomeOutlined,
 	LockOutlined,
 	MenuOutlined,
@@ -52,4 +53,5 @@ export const menuIcons: Record<string, any> = {
 	ProfileCardIcon,
 	RiUserSettingsLine,
 	CopyrightOutlined,
+	HistoryOutlined,
 };
