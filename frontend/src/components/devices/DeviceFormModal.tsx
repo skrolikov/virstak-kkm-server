@@ -1,11 +1,13 @@
 import type { Device, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
-import { createDevice, fetchDeviceProtocols, fetchDeviceTypes, updateDevice } from "#src/api/home";
+import { createDevice, DeviceProtocol, DeviceType, fetchDeviceProtocols, fetchDeviceTypes, updateDevice } from "#src/api/home";
 import { Button, Form, Input, message, Modal, Select, Space, Steps } from "antd";
 import { useEffect, useState } from "react";
 import AtolDeviceForm from "./forms/atol/AtolDeviceForm";
 import { buildAtolConnectionParams } from "./forms/atol/buildConnectionParams";
+import { AcquiringDeviceOption, AcquiringMode, AtolModel, CashWithdrawalOnShiftCloseOption, FiscalNonFiscalReceiptOption, OfdChannelOption, PaperWidthOption, PrintReceiptMode, ReplaceSigCalcObjectOption, UsbPortOption } from "./forms/atol/types";
+import { buildKktEmulatorConnectionParams } from "./forms/kktemulator/buildConnectionParams";
+import KktEmulatorDeviceForm from "./forms/kktemulator/KktEmulatorDeviceForm";
 import ShtrihMDeviceForm from "./forms/shtrihm/ShtrihMDeviceForm";
-import { AcquiringMode, AtolModel, CashWithdrawalOnShiftCloseOption, FiscalNonFiscalReceiptOption, OfdChannelOption, PaperWidthOption, PrintReceiptMode, ReplaceSigCalcObjectOption, UsbPortOption } from "./forms/atol/types";
 
 const { Option } = Select;
 const { Step } = Steps;
@@ -17,6 +19,41 @@ function generateDeviceName(): string {
 		result += chars.charAt(Math.floor(Math.random() * chars.length));
 	}
 	return result;
+}
+
+function getAtolDefaults() {
+	return {
+		model: AtolModel.Auto,
+		connection_type: "usb",
+		usb_port: UsbPortOption.Auto,
+		ofd_channel: OfdChannelOption.Auto,
+		print_receipt_on_tape: PrintReceiptMode.FromCommandOrPrint,
+		print_close_shift_report: true,
+		paper_width: PaperWidthOption.Auto,
+		replace_sig_calc_object: ReplaceSigCalcObjectOption.DoNotReplace,
+		use_acquiring: AcquiringMode.WithoutAcquiring,
+		cash_withdrawal_on_shift_close: CashWithdrawalOnShiftCloseOption.DoNothing,
+		fiscal_non_fiscal_receipt: FiscalNonFiscalReceiptOption.Fiscal,
+	};
+}
+
+function getKktEmulatorDefaults() {
+	return {
+		organization_name: "ООО \"Северный Вектор\"",
+		organization_inn: "7812459076",
+		installation_address: "г. Казань, ул. Пушкина, д. 19",
+		installation_place: "ТЦ \"Галерея\", 2 этаж",
+		shop_email: "store@vector.example",
+		ffd_version: "1.2",
+		registration_number: "0000000012345678",
+		serial_number_emulator: "9999078901234567",
+		fn_number: "9999078901234567",
+		replace_sig_calc_object: ReplaceSigCalcObjectOption.DoNotReplace,
+		use_acquiring: AcquiringMode.WithoutAcquiring,
+		acquiring_device: AcquiringDeviceOption.Any,
+		print_receipt_on_tape: PrintReceiptMode.FromCommandOrPrint,
+		fiscal_non_fiscal_receipt: FiscalNonFiscalReceiptOption.Fiscal,
+	};
 }
 
 interface DeviceFormModalProps {
@@ -37,7 +74,7 @@ export default function DeviceFormModal({
 	const [deviceTypes, setDeviceTypes] = useState<DeviceTypeInfo[]>([]);
 	const [deviceProtocols, setDeviceProtocols] = useState<DeviceProtocolInfo[]>([]);
 	const [loadingTypes, setLoadingTypes] = useState(false);
-	const [selectedDeviceType, setSelectedDeviceType] = useState<string>("");
+	const [selectedDeviceType, setSelectedDeviceType] = useState<DeviceType | "">("");
 	const deviceType = Form.useWatch("device_type", form);
 	const protocol = Form.useWatch("protocol", form);
 
@@ -70,35 +107,45 @@ export default function DeviceFormModal({
 			// Edit mode - load device data, skip steps
 			setCurrentStep(0);
 			setSelectedDeviceType(device.device_type);
-			form.setFieldsValue({
+			const baseValues = {
 				name: device.name,
 				device_type: device.device_type,
 				protocol: device.protocol,
 				serial_number: device.serial_number,
 				is_active: device.is_active,
-				...device.connection_params,
-			});
+			};
+
+			if (device.protocol === DeviceProtocol.KktEmulator) {
+				form.setFieldsValue({
+					...baseValues,
+					...getKktEmulatorDefaults(),
+					...device.connection_params,
+					serial_number_emulator: device.connection_params?.serial_number || "9999078901234567",
+				});
+			}
+			else if (device.protocol === DeviceProtocol.Atol) {
+				form.setFieldsValue({
+					...baseValues,
+					...getAtolDefaults(),
+					...device.connection_params,
+				});
+			}
+			else {
+				form.setFieldsValue({
+					...baseValues,
+					...device.connection_params,
+				});
+			}
 		}
 		else if (visible) {
 			// Create mode - start from step 0
 			setCurrentStep(0);
-			setSelectedDeviceType("fiscal_register"); // Default to fiscal_register
+			setSelectedDeviceType(DeviceType.FiscalRegister); // Default to fiscal_register
 			form.setFieldsValue({
 				name: generateDeviceName(),
 				is_active: true,
-				device_type: "fiscal_register", // Default device type
-				// Atol defaults
-				model: AtolModel.Auto,
-				connection_type: "usb",
-				usb_port: UsbPortOption.Auto,
-				ofd_channel: OfdChannelOption.Auto,
-				print_receipt_on_tape: PrintReceiptMode.FromCommandOrPrint,
-				print_close_shift_report: true,
-				paper_width: PaperWidthOption.Auto,
-				replace_sig_calc_object: ReplaceSigCalcObjectOption.DoNotReplace,
-				use_acquiring: AcquiringMode.WithoutAcquiring,
-				cash_withdrawal_on_shift_close: CashWithdrawalOnShiftCloseOption.DoNothing,
-				fiscal_non_fiscal_receipt: FiscalNonFiscalReceiptOption.Fiscal,
+				device_type: DeviceType.FiscalRegister, // Default device type
+				...getAtolDefaults(),
 			});
 		}
 		else {
@@ -115,6 +162,18 @@ export default function DeviceFormModal({
 			setSelectedDeviceType(deviceType);
 		}
 	}, [deviceType]);
+
+	useEffect(() => {
+		if (!visible || device || !protocol)
+			return;
+
+		if (protocol === DeviceProtocol.Atol) {
+			form.setFieldsValue(getAtolDefaults());
+		}
+		else if (protocol === DeviceProtocol.KktEmulator) {
+			form.setFieldsValue(getKktEmulatorDefaults());
+		}
+	}, [visible, device, protocol, form]);
 
 	const handleNext = () => {
 		// Validate current step fields
@@ -145,10 +204,13 @@ export default function DeviceFormModal({
 			// Prepare connection params based on protocol
 			let connection_params: any;
 
-			if (values.protocol === "atol") {
+			if (values.protocol === DeviceProtocol.Atol) {
 				connection_params = buildAtolConnectionParams(values);
 			}
-			else if (values.protocol === "shtrih_m") {
+			else if (values.protocol === DeviceProtocol.KktEmulator) {
+				connection_params = buildKktEmulatorConnectionParams(values);
+			}
+			else if (values.protocol === DeviceProtocol.ShtrihM) {
 				connection_params = {
 					type: "shtrih_m",
 					connection_type: values.connection_type || "com",
@@ -174,7 +236,9 @@ export default function DeviceFormModal({
 				device_type: values.device_type,
 				protocol: values.protocol,
 				connection_params,
-				serial_number: values.serial_number,
+				serial_number: values.protocol === DeviceProtocol.KktEmulator
+					? values.serial_number_emulator
+					: values.serial_number,
 				is_active: values.is_active,
 			};
 
@@ -223,8 +287,9 @@ export default function DeviceFormModal({
 					</Form.Item>
 
 					{/* Protocol-specific forms */}
-					{protocol === "atol" && <AtolDeviceForm form={form} device={device} />}
-					{protocol === "shtrih_m" && <ShtrihMDeviceForm form={form} />}
+					{protocol === DeviceProtocol.Atol && <AtolDeviceForm form={form} device={device} />}
+					{protocol === DeviceProtocol.KktEmulator && <KktEmulatorDeviceForm form={form} />}
+					{protocol === DeviceProtocol.ShtrihM && <ShtrihMDeviceForm form={form} />}
 				</>
 			);
 		}
@@ -311,8 +376,9 @@ export default function DeviceFormModal({
 						</Form.Item>
 
 						{/* Protocol-specific forms */}
-						{protocol === "atol" && <AtolDeviceForm form={form} />}
-						{protocol === "shtrih_m" && <ShtrihMDeviceForm form={form} />}
+						{protocol === DeviceProtocol.Atol && <AtolDeviceForm form={form} />}
+						{protocol === DeviceProtocol.KktEmulator && <KktEmulatorDeviceForm form={form} />}
+						{protocol === DeviceProtocol.ShtrihM && <ShtrihMDeviceForm form={form} />}
 					</>
 				);
 			default:

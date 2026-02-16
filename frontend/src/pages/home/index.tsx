@@ -60,7 +60,6 @@ export default function Home() {
 							value={stats?.online_devices ?? 0}
 							prefix={<WifiOutlined />}
 							valueStyle={{ color: "#52c41a" }}
-							suffix={`/ ${stats?.active_devices ?? 0}`}
 						/>
 					</Card>
 				</Col>
@@ -71,7 +70,6 @@ export default function Home() {
 							value={stats?.offline_devices ?? 0}
 							prefix={<DisconnectOutlined />}
 							valueStyle={{ color: "#ff4d4f" }}
-							suffix={`/ ${stats?.active_devices ?? 0}`}
 						/>
 					</Card>
 				</Col>

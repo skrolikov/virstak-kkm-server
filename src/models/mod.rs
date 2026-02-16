@@ -5,7 +5,7 @@ pub mod user;
 
 pub use device::{
     Device, DeviceType, DeviceProtocol, ConnectionParams,
-    DeviceStatus, AtolConnectionParams, ShtrihMConnectionParams,
+    DeviceStatus, AtolConnectionParams, KktEmulatorConnectionParams, ShtrihMConnectionParams,
     ConnectionType, GenericConnectionParams,
 };
 pub use command::{Command, CommandStatus, CommandResult};

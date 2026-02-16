@@ -1,7 +1,6 @@
-use crate::models::{DeviceType, DeviceProtocol};
 use crate::Result;
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use utoipa::ToSchema;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -142,11 +141,11 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
             disabled: true,
         },
         DeviceProtocolInfo {
-            value: "KktEmulator".to_string(),
-            label: "Эмулятор".to_string(),
-            description: "Эмулятор: ККТ".to_string(),
+            value: "kkt_emulator".to_string(),
+            label: "Эмулятор ККТ".to_string(),
+            description: "Эмулятор ККТ (тестовый фискальный регистратор)".to_string(),
             category: "fiscal_register".to_string(),
-            disabled: true,
+            disabled: false,
         },
         // Acquiring terminal protocols
         DeviceProtocolInfo {
@@ -189,7 +188,7 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
             label: "Эмулятор".to_string(),
             description: "Эмулятор: Эквайринговый терминал".to_string(),
             category: "acquiring_terminal".to_string(),
-            disabled: true,
+            disabled: false,
         },
         DeviceProtocolInfo {
             value: "GateSbpSber".to_string(),

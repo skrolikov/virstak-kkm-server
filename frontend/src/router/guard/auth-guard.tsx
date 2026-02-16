@@ -163,10 +163,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
 		 * 3. Unable to obtain user information and route information
 		 *
 		 */
-		if (!whiteRouteNames.includes(pathname) && isLogin && !isAuthorized) {
+		if (!whiteRouteNames.includes(pathname) && isLogin && (!isAuthorized || !isAccessChecked)) {
 			fetchUserInfoAndRoutes();
 		}
-	}, [pathname, isLogin, isAuthorized]);
+	}, [pathname, isLogin, isAuthorized, isAccessChecked]);
 
 	/**
 	 * @zh 路由白名单

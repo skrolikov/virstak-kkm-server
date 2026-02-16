@@ -13,11 +13,25 @@ export interface DashboardStats {
 	offline_devices: number
 }
 
+export enum DeviceProtocol {
+	Atol = "atol",
+	ShtrihM = "shtrih_m",
+	KktEmulator = "kkt_emulator",
+	GenericComDisplay = "generic_com_display",
+	GenericUsbHidDisplay = "generic_usb_hid_display",
+}
+
+export enum DeviceType {
+	FiscalRegister = "fiscal_register",
+	AcquiringTerminal = "acquiring_terminal",
+	CustomerDisplay = "customer_display",
+}
+
 export interface Device {
 	id: string
 	name: string
-	device_type: "fiscal_register" | "acquiring_terminal" | "customer_display"
-	protocol: "atol" | "shtrih_m" | "generic_com_display" | "generic_usb_hid_display"
+	device_type: DeviceType
+	protocol: DeviceProtocol
 	connection_params: any
 	serial_number?: string
 	is_active: boolean

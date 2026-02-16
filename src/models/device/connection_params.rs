@@ -1,86 +1,6 @@
-use chrono::{DateTime, Utc};
+use super::ConnectionType;
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use utoipa::ToSchema;
-use uuid::Uuid;
-
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
-pub struct Device {
-    pub id: String, // UUID as string for SQLite
-    pub name: String,
-    pub device_type: String, // DeviceType serialized
-    pub protocol: String,    // DeviceProtocol serialized
-    pub connection_params: String, // JSON string
-    pub serial_number: Option<String>,
-    pub is_active: bool,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-}
-
-impl Device {
-    pub fn new(
-        name: String,
-        device_type: DeviceType,
-        protocol: DeviceProtocol,
-        connection_params: ConnectionParams,
-        serial_number: Option<String>,
-    ) -> Self {
-        let now = Utc::now();
-        Self {
-            id: Uuid::new_v4().to_string(),
-            name,
-            device_type: serde_json::to_string(&device_type).unwrap(),
-            protocol: serde_json::to_string(&protocol).unwrap(),
-            connection_params: serde_json::to_string(&connection_params).unwrap(),
-            serial_number,
-            is_active: true,
-            created_at: now,
-            updated_at: now,
-        }
-    }
-
-    pub fn get_device_type(&self) -> DeviceType {
-        serde_json::from_str(&self.device_type).unwrap_or(DeviceType::FiscalRegister)
-    }
-
-    pub fn get_protocol(&self) -> DeviceProtocol {
-        serde_json::from_str(&self.protocol).unwrap_or(DeviceProtocol::Atol)
-    }
-
-    pub fn get_connection_params(&self) -> ConnectionParams {
-        serde_json::from_str(&self.connection_params).unwrap_or_default()
-    }
-}
-
-/// Тип устройства
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DeviceType {
-    /// Фискальный регистратор
-    FiscalRegister,
-    /// Эквайринговый терминал
-    AcquiringTerminal,
-    /// Дисплей покупателя
-    CustomerDisplay,
-}
-
-/// Протокол устройства
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DeviceProtocol {
-    /// Atol (фискальные регистраторы)
-    Atol,
-    /// Штрих-М (фискальные регистраторы)
-    ShtrihM,
-    /// Сбербанк эквайринг
-    SberbankAcquiring,
-    /// ИНПАС эквайринг
-    InpasAcquiring,
-    /// Дисплей покупателя (COM порт)
-    GenericComDisplay,
-    /// Дисплей покупателя (USB HID)
-    GenericUsbHidDisplay,
-}
 
 /// Параметры подключения к устройству (tagged enum)
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -89,11 +9,15 @@ pub enum ConnectionParams {
     /// Параметры подключения для Atol
     #[serde(rename = "atol")]
     Atol(AtolConnectionParams),
-    
+
     /// Параметры подключения для Штрих-М
     #[serde(rename = "shtrih_m")]
     ShtrihM(ShtrihMConnectionParams),
-    
+
+    /// Параметры для эмулятора ККТ
+    #[serde(rename = "kkt_emulator")]
+    KktEmulator(KktEmulatorConnectionParams),
+
     /// Универсальные параметры подключения
     #[serde(rename = "generic")]
     Generic(GenericConnectionParams),
@@ -248,6 +172,70 @@ impl Default for AtolConnectionParams {
     }
 }
 
+pub const KKT_EMULATOR_DEFAULT_ORGANIZATION_NAME: &str = "ООО \"Северный Вектор\"";
+pub const KKT_EMULATOR_DEFAULT_ORGANIZATION_INN: &str = "7812459076";
+pub const KKT_EMULATOR_DEFAULT_INSTALLATION_ADDRESS: &str = "г. Казань, ул. Пушкина, д. 19";
+pub const KKT_EMULATOR_DEFAULT_INSTALLATION_PLACE: &str = "ТЦ \"Галерея\", 2 этаж";
+pub const KKT_EMULATOR_DEFAULT_SHOP_EMAIL: &str = "store@vector.example";
+pub const KKT_EMULATOR_DEFAULT_FFD_VERSION: &str = "1.2";
+pub const KKT_EMULATOR_DEFAULT_REGISTRATION_NUMBER: &str = "0000000012345678";
+pub const KKT_EMULATOR_DEFAULT_SERIAL_NUMBER: &str = "9999078901234567";
+pub const KKT_EMULATOR_DEFAULT_FN_NUMBER: &str = "9999078901234567";
+
+/// Параметры эмулятора ККТ
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct KktEmulatorConnectionParams {
+    /// Организация
+    pub organization_name: String,
+    /// ИНН организации
+    pub organization_inn: String,
+    /// Адрес установки
+    pub installation_address: String,
+    /// Место установки
+    pub installation_place: String,
+    /// Email магазина
+    pub shop_email: String,
+    /// Версия ФФД
+    pub ffd_version: String,
+    /// Регистрационный номер ККТ
+    pub registration_number: String,
+    /// Заводской номер ККТ
+    pub serial_number: String,
+    /// Номер ФН
+    pub fn_number: String,
+    /// Замена признака способа расчета
+    pub replace_sig_calc_object: String,
+    /// Использовать эквайринг
+    pub use_acquiring: String,
+    /// Устройство эквайринга
+    pub acquiring_device: String,
+    /// Печать чека
+    pub print_receipt_on_tape: String,
+    /// Фискальный/нефискальный чек
+    pub fiscal_non_fiscal_receipt: String,
+}
+
+impl Default for KktEmulatorConnectionParams {
+    fn default() -> Self {
+        Self {
+            organization_name: KKT_EMULATOR_DEFAULT_ORGANIZATION_NAME.to_string(),
+            organization_inn: KKT_EMULATOR_DEFAULT_ORGANIZATION_INN.to_string(),
+            installation_address: KKT_EMULATOR_DEFAULT_INSTALLATION_ADDRESS.to_string(),
+            installation_place: KKT_EMULATOR_DEFAULT_INSTALLATION_PLACE.to_string(),
+            shop_email: KKT_EMULATOR_DEFAULT_SHOP_EMAIL.to_string(),
+            ffd_version: KKT_EMULATOR_DEFAULT_FFD_VERSION.to_string(),
+            registration_number: KKT_EMULATOR_DEFAULT_REGISTRATION_NUMBER.to_string(),
+            serial_number: KKT_EMULATOR_DEFAULT_SERIAL_NUMBER.to_string(),
+            fn_number: KKT_EMULATOR_DEFAULT_FN_NUMBER.to_string(),
+            replace_sig_calc_object: ATOL_REPLACE_SIG_CALC_OBJECT_DO_NOT_REPLACE.to_string(),
+            use_acquiring: ATOL_ACQUIRING_MODE_WITHOUT_ACQUIRING.to_string(),
+            acquiring_device: ATOL_ACQUIRING_DEVICE_ANY.to_string(),
+            print_receipt_on_tape: ATOL_PRINT_RECEIPT_MODE_FROM_COMMAND_OR_PRINT.to_string(),
+            fiscal_non_fiscal_receipt: ATOL_FISCAL_NON_FISCAL_RECEIPT_FISCAL.to_string(),
+        }
+    }
+}
+
 /// Параметры подключения к фискальному регистратору Штрих-М
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ShtrihMConnectionParams {
@@ -308,52 +296,4 @@ impl Default for GenericConnectionParams {
             address: "COM1".to_string(),
         }
     }
-}
-
-/// Тип подключения к устройству
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ConnectionType {
-    /// COM порт
-    Com,
-    /// USB
-    Usb,
-    /// Сетевое подключение (TCP/IP)
-    Network,
-    /// Bluetooth
-    Bluetooth,
-}
-
-/// Статус устройства
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-pub struct DeviceStatus {
-    /// ID устройства
-    #[schema(example = "device-123")]
-    pub device_id: String,
-    /// Устройство онлайн
-    #[schema(example = true)]
-    pub is_online: bool,
-    /// Устройство подключено
-    #[schema(example = true)]
-    pub is_connected: bool,
-    /// Смена открыта
-    #[schema(example = true)]
-    pub shift_opened: bool,
-    /// Номер смены
-    #[schema(example = 42)]
-    pub shift_number: Option<u32>,
-    /// Фискальный режим
-    #[schema(example = true)]
-    pub fiscal_mode: bool,
-    /// Бумага в наличии
-    #[schema(example = true)]
-    pub paper_present: bool,
-    /// Ошибки
-    pub errors: Vec<String>,
-    /// Предупреждения
-    pub warnings: Vec<String>,
-    /// Время последней проверки
-    pub last_check_at: DateTime<Utc>,
-    /// Дополнительная информация
-    pub additional_info: serde_json::Value,
 }

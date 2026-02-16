@@ -1,4 +1,7 @@
-use crate::drivers::{atol::AtolDriver, shtrih_m::ShtrihMDriver, DeviceDriver, DriverError};
+use crate::drivers::{
+    atol::AtolDriver, kkt_emulator::KktEmulatorDriver, shtrih_m::ShtrihMDriver, DeviceDriver,
+    DriverError,
+};
 use crate::models::DeviceProtocol;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -44,6 +47,7 @@ impl DriverManager {
         let driver: Box<dyn DeviceDriver> = match protocol {
             DeviceProtocol::Atol => Box::new(AtolDriver::new()),
             DeviceProtocol::ShtrihM => Box::new(ShtrihMDriver::new()),
+            DeviceProtocol::KktEmulator => Box::new(KktEmulatorDriver::new()),
             _ => {
                 return Err(DriverError::DriverNotLoaded(format!(
                     "No driver available for protocol: {:?}",
@@ -72,6 +76,7 @@ impl DriverManager {
         let driver: Box<dyn DeviceDriver> = match protocol {
             DeviceProtocol::Atol => Box::new(AtolDriver::new()),
             DeviceProtocol::ShtrihM => Box::new(ShtrihMDriver::new()),
+            DeviceProtocol::KktEmulator => Box::new(KktEmulatorDriver::new()),
             _ => {
                 return Err(DriverError::DriverNotLoaded(format!(
                     "No driver available for protocol: {:?}",
@@ -92,7 +97,11 @@ impl DriverManager {
     }
 
     pub fn list_supported_protocols(&self) -> Vec<DeviceProtocol> {
-        vec![DeviceProtocol::Atol, DeviceProtocol::ShtrihM]
+        vec![
+            DeviceProtocol::Atol,
+            DeviceProtocol::ShtrihM,
+            DeviceProtocol::KktEmulator,
+        ]
     }
 }
 
