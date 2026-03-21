@@ -21,25 +21,20 @@ pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>> {
-    // Find user
     let user = users::get_user_by_username(&state.db_pool, &payload.username)
         .await?
         .ok_or_else(|| AppError::Authentication("Invalid credentials".to_string()))?;
 
-    // Verify password
     if !user.verify_password(&payload.password) {
         return Err(AppError::Authentication("Invalid credentials".to_string()));
     }
 
-    // Check if user is active
     if !user.is_active {
         return Err(AppError::Authorization("User is not active".to_string()));
     }
 
-    // Update last login
     users::update_last_login(&state.db_pool, &user.id, Utc::now()).await?;
 
-    // Generate access JWT token
     let access_expiration = Utc::now()
         .checked_add_signed(chrono::Duration::hours(state.config.security.jwt_expiration_hours as i64))
         .unwrap()
@@ -58,7 +53,6 @@ pub async fn login(
     )
     .map_err(|e| AppError::Internal(format!("Failed to generate access token: {}", e)))?;
 
-    // Generate refresh token (longer expiration)
     let refresh_expiration = Utc::now()
         .checked_add_signed(chrono::Duration::days(30)) // 30 days
         .unwrap()
@@ -98,7 +92,6 @@ pub async fn login(
 pub async fn current_user(
     request: Request,
 ) -> Result<Json<UserInfo>> {
-    // User is extracted by auth middleware and added to request extensions
     let user = request
         .extensions()
         .get::<crate::models::User>()
@@ -123,7 +116,6 @@ pub async fn refresh_token(
 ) -> Result<Json<RefreshTokenResponse>> {
     use jsonwebtoken::{decode, DecodingKey, Validation};
 
-    // Decode and validate refresh token
     let token_data = decode::<RefreshClaims>(
         &payload.refresh_token,
         &DecodingKey::from_secret(state.config.security.jwt_secret.as_bytes()),
@@ -131,22 +123,18 @@ pub async fn refresh_token(
     )
     .map_err(|e| AppError::Authentication(format!("Invalid refresh token: {}", e)))?;
 
-    // Verify token type
     if token_data.claims.token_type != "refresh" {
         return Err(AppError::Authentication("Invalid token type".to_string()));
     }
 
-    // Get user from database
     let user = users::get_user_by_id(&state.db_pool, &token_data.claims.sub)
         .await?
         .ok_or_else(|| AppError::Authentication("User not found".to_string()))?;
 
-    // Check if user is active
     if !user.is_active {
         return Err(AppError::Authorization("User is not active".to_string()));
     }
 
-    // Generate new access token
     let access_expiration = Utc::now()
         .checked_add_signed(chrono::Duration::hours(state.config.security.jwt_expiration_hours as i64))
         .unwrap()

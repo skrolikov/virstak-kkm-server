@@ -81,6 +81,8 @@ Section "Open KKM Server" SecApp
   ;Copy application files
   DetailPrint "Copying application files..."
   File "..\target\release\open-kkm-server.exe"
+  File "..\target\release\open-kkm-server-tray.exe"
+  File "icon.ico"
   File "..\config\settings.json"
   File "..\env.example"
 
@@ -91,7 +93,7 @@ Section "Open KKM Server" SecApp
 
   ;Create ProgramData directory (database will be created on first run)
   DetailPrint "Creating data directory..."
-  CreateDirectory "$PROGRAMDATA\OpenKKMServer"
+  CreateDirectory "$COMMONAPPDATA\OpenKKMServer"
 
   ;Reset output path
   SetOutPath "$INSTDIR"
@@ -101,6 +103,9 @@ Section "Open KKM Server" SecApp
 
   ;Store installation folder
   WriteRegStr HKCU "Software\OpenKKMServer" "" $INSTDIR
+
+  ; Tray helper: start with Windows (current user)
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OpenKKMServerTray" '"$INSTDIR\open-kkm-server-tray.exe"'
 
   ;Create uninstaller
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -123,6 +128,7 @@ Section "Open KKM Server" SecApp
   ;Create start menu entries
   CreateDirectory "$SMPROGRAMS\Open KKM Server"
   CreateShortCut "$SMPROGRAMS\Open KKM Server\Open KKM Server.lnk" "$INSTDIR\open-kkm-server.exe" "" "$INSTDIR\open-kkm-server.exe" 0
+  CreateShortCut "$SMPROGRAMS\Open KKM Server\Open KKM Server Tray.lnk" "$INSTDIR\open-kkm-server-tray.exe" "" "$INSTDIR\open-kkm-server-tray.exe" 0
   CreateShortCut "$SMPROGRAMS\Open KKM Server\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
 
 SectionEnd
@@ -160,9 +166,12 @@ Section "Uninstall"
   ;Remove registry keys
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer"
   DeleteRegKey HKCU "Software\OpenKKMServer"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OpenKKMServerTray"
 
   ;Remove files
   Delete "$INSTDIR\open-kkm-server.exe"
+  Delete "$INSTDIR\open-kkm-server-tray.exe"
+  Delete "$INSTDIR\icon.ico"
   Delete "$INSTDIR\settings.json"
   Delete "$INSTDIR\env.example"
   Delete "$INSTDIR\Uninstall.exe"
@@ -173,7 +182,7 @@ Section "Uninstall"
   RMDir "$INSTDIR"
 
   ;Remove ProgramData files
-  RMDir /r "$PROGRAMDATA\OpenKKMServer"
+  RMDir /r "$COMMONAPPDATA\OpenKKMServer"
 
   ;Remove shortcuts
   Delete "$DESKTOP\Open KKM Server.lnk"
@@ -243,6 +252,7 @@ FunctionEnd
 
 Function .onInstSuccess
 
+  Exec '"$INSTDIR\open-kkm-server-tray.exe"'
   MessageBox MB_YESNO|MB_ICONQUESTION "Installation completed successfully!$\n$\nDo you want to open the web interface now?" IDNO end
   ExecShell "open" "http://localhost:8080/ui#/login"
   end:

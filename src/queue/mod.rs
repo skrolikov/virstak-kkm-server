@@ -19,10 +19,7 @@ impl CommandQueue {
     }
 
     pub fn enqueue(&mut self, command: Command) {
-        // Insert command based on priority (0 = highest, 255 = lowest)
         let priority = command.priority;
-        
-        // Find position to insert based on priority
         let position = self
             .queue
             .iter()

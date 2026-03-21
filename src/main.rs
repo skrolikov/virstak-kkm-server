@@ -18,16 +18,17 @@ use open_kkm_server::windows_service;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Initialize logging
+    let args: Vec<String> = env::args().collect();
+    let is_service_mode = args.get(1).is_some_and(|arg| arg == "--service");
+
     use std::path::PathBuf;
     use tracing_appender::rolling;
 
-    // Setup file logging
-    let log_dir = if let Ok(program_data) = std::env::var("ProgramData") {
-        // Use ProgramData for Windows services
+    let log_dir = if is_service_mode {
+        let program_data = std::env::var("ProgramData")
+            .unwrap_or_else(|_| ".".to_string());
         PathBuf::from(program_data).join("OpenKKMServer").join("logs")
     } else if let Ok(appdata) = std::env::var("APPDATA") {
-        // Fallback to APPDATA for user mode
         PathBuf::from(appdata).join("OpenKKMServer").join("logs")
     } else {
         PathBuf::from("logs")
@@ -38,17 +39,13 @@ async fn main() -> Result<()> {
 
     let subscriber = FmtSubscriber::builder()
         .with_max_level(Level::INFO)
-        .with_writer(std::io::stdout) // Also log to stdout
+        .with_writer(std::io::stdout)
         .with_writer(file_appender)
         .finish();
     tracing::subscriber::set_global_default(subscriber)?;
 
-    // Parse command line arguments
-    let args: Vec<String> = env::args().collect();
-
     #[cfg(target_os = "windows")]
     {
-        // Handle Windows Service commands
         if args.len() > 1 {
             match args[1].as_str() {
                 "--service" => {
@@ -61,19 +58,11 @@ async fn main() -> Result<()> {
                 "--uninstall-service" => {
                     return windows_service::uninstall_service();
                 }
-                "--tray" => {
-                    info!("Starting with System Tray icon");
-                    tokio::spawn(async {
-                        run_server().await.ok();
-                    });
-                    return windows_service::create_tray_icon();
-                }
                 _ => {}
             }
         }
     }
 
-    // Normal mode - run server directly
     info!("Starting Open KKM Server in console mode...");
     run_server().await
 }
@@ -81,31 +70,24 @@ async fn main() -> Result<()> {
 async fn run_server() -> Result<()> {
     info!("Starting Open KKM Server...");
 
-    // Load configuration
     let config = Config::load()?;
     info!("Configuration loaded");
 
-    // Initialize database
     let db_pool = db::init_database(&config.database.url).await?;
     info!("Database initialized");
 
-    // Run migrations
     db::run_migrations(&db_pool).await?;
     info!("Database migrations completed");
 
-    // Create default admin user if not exists
     db::create_default_user(&db_pool).await?;
 
-    // Initialize driver manager
     let driver_manager = Arc::new(DriverManager::new());
     driver_manager.register_default_drivers()?;
     info!("Driver manager initialized");
 
-    // Initialize queue manager
     let queue_manager = Arc::new(Mutex::new(QueueManager::new()));
     info!("Queue manager initialized");
 
-    // Start health check service
     let health_check_service = HealthCheckService::new(
         db_pool.clone(),
         driver_manager.clone(),
@@ -113,7 +95,6 @@ async fn run_server() -> Result<()> {
     let _health_check_handle = health_check_service.start();
     info!("Health check service started (checking every 30 seconds)");
 
-    // Create application state
     let app_state = AppState {
         db_pool: db_pool.clone(),
         driver_manager: driver_manager.clone(),
@@ -121,7 +102,6 @@ async fn run_server() -> Result<()> {
         config: config.clone(),
     };
 
-    // Start web server
     info!("Starting web server on {}:{}", config.server.host, config.server.port);
     info!("Open http://{}:{} in your browser", config.server.host, config.server.port);
     api::start_server(app_state, &config.server.host, config.server.port).await?;

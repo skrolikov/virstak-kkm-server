@@ -110,16 +110,13 @@ pub async fn get_user_devices(pool: &DbPool, user_id: &str) -> Result<Vec<String
 
 /// Установить список устройств для пользователя (заменяет существующие)
 pub async fn set_user_devices(pool: &DbPool, user_id: &str, device_ids: &[String]) -> Result<()> {
-    // Начинаем транзакцию
     let mut tx = pool.begin().await?;
-    
-    // Удаляем существующие связи
+
     sqlx::query("DELETE FROM user_devices WHERE user_id = ?")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    
-    // Добавляем новые связи
+
     for device_id in device_ids {
         sqlx::query(
             "INSERT INTO user_devices (user_id, device_id) VALUES (?, ?)"
@@ -129,7 +126,7 @@ pub async fn set_user_devices(pool: &DbPool, user_id: &str, device_ids: &[String
         .execute(&mut *tx)
         .await?;
     }
-    
+
     tx.commit().await?;
     Ok(())
 }

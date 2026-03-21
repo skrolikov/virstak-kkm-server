@@ -72,7 +72,7 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 			setAllDevices(deviceOptions);
 		}
 		catch (error: any) {
-			message.error(t("devices.error.load", "Error loading devices"));
+			message.error(t("devices.error.load"));
 		}
 		finally {
 			setDevicesLoading(false);
@@ -92,7 +92,7 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 			});
 		}
 		catch (error: any) {
-			message.error(t("users.error.load", "Error loading user"));
+			message.error(t("users.error.load"));
 		}
 	};
 
@@ -125,11 +125,11 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 					...userData,
 					is_active: values.is_active,
 				});
-				message.success(t("users.success.updated", "User updated"));
+				message.success(t("users.success.updated"));
 			}
 			else {
 				await createUser(userData);
-				message.success(t("users.success.created", "User created"));
+				message.success(t("users.success.created"));
 			}
 
 			onSuccess();
@@ -137,7 +137,7 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 		}
 		catch (error: any) {
 			console.error("Form validation failed:", error);
-			message.error(error.response?.data?.error?.message || t("users.error.save", "Error saving user"));
+			message.error(error.response?.data?.error?.message || t("users.error.save"));
 		}
 		finally {
 			setLoading(false);
@@ -146,78 +146,78 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 
 	return (
 		<Modal
-			title={isEdit ? t("users.edit_user", "Edit User") : t("users.add_user", "Add User")}
+			title={isEdit ? t("users.edit_user") : t("users.add_user")}
 			open={open}
 			onCancel={onCancel}
 			width={800}
 			footer={[
 				<Button key="cancel" onClick={onCancel}>
-					{t("common.cancel", "Cancel")}
+					{t("common.cancel")}
 				</Button>,
 				<Button key="submit" type="primary" loading={loading} onClick={handleSubmit}>
-					{isEdit ? t("common.save", "Save") : t("common.create", "Create")}
+					{isEdit ? t("common.save") : t("common.create")}
 				</Button>,
 			]}
 		>
 			<Form form={form} layout="vertical" autoComplete="off">
 				<Form.Item
 					name="username"
-					label={t("users.table.username", "Username")}
+					label={t("users.table.username")}
 					rules={[
-						{ required: true, message: t("users.validation.username_required", "Username is required") },
-						{ min: 3, message: t("users.validation.username_min", "Username must be at least 3 characters") },
+						{ required: true, message: t("users.validation.username_required") },
+						{ min: 3, message: t("users.validation.username_min") },
 					]}
 				>
-					<Input placeholder={t("users.placeholder.username", "Enter username")} />
+					<Input placeholder={t("users.placeholder.username")} />
 				</Form.Item>
 
 				{!isEdit && (
 					<Form.Item
 						name="password"
-						label={t("common.password", "Password")}
+						label={t("common.password")}
 						rules={[
-							{ required: true, message: t("users.validation.password_required", "Password is required") },
-							{ min: 6, message: t("users.validation.password_min", "Password must be at least 6 characters") },
+							{ required: true, message: t("users.validation.password_required") },
+							{ min: 6, message: t("users.validation.password_min") },
 						]}
 					>
-						<Input.Password placeholder={t("users.placeholder.password", "Enter password")} />
+						<Input.Password placeholder={t("users.placeholder.password")} />
 					</Form.Item>
 				)}
 
 				<Form.Item
 					name="email"
-					label={t("users.table.email", "Email")}
+					label={t("users.table.email")}
 					rules={[
-						{ type: "email", message: t("users.validation.email_invalid", "Invalid email format") },
+						{ type: "email", message: t("users.validation.email_invalid") },
 					]}
 				>
-					<Input placeholder={t("users.placeholder.email", "Enter email (optional)")} />
+					<Input placeholder={t("users.placeholder.email")} />
 				</Form.Item>
 
 				<Form.Item
 					name="role"
-					label={t("users.table.role", "Role")}
-					rules={[{ required: true, message: t("users.validation.role_required", "Role is required") }]}
+					label={t("users.table.role")}
+					rules={[{ required: true, message: t("users.validation.role_required") }]}
 				>
 					<Select
-						placeholder={t("users.placeholder.role", "Select role")}
+						placeholder={t("users.placeholder.role")}
 						onChange={handleRoleChange}
 						value={role}
 						optionLabelProp="label"
 					>
-						<Select.Option value="operator" label={t("users.roles.operator", "Operator")}>
+						<Select.Option value="operator" label={t("users.roles.operator")}>
 							<div>
-								<div style={{ fontWeight: "bold" }}>{t("users.roles.operator", "Operator")}</div>
+								<div style={{ fontWeight: "bold" }}>{t("users.roles.operator")}</div>
 								<div style={{ fontSize: "12px", color: "#8c8c8c" }}>
-									{t("users.role_desc.operator", "Can operate assigned devices")}
+									{t("users.role_desc.operator")}
 								</div>
 							</div>
 						</Select.Option>
-						<Select.Option value="administrator" label={t("users.roles.admin", "Administrator")}>
+						<Select.Option value="administrator" label={t("users.roles.admin")}>
 							<div>
-								<div style={{ fontWeight: "bold" }}>{t("users.roles.admin", "Administrator")}</div>
+								<div style={{ fontWeight: "bold" }}>{t("users.roles.admin")}</div>
 								<div style={{ fontSize: "12px", color: "#8c8c8c" }}>
-									{t("users.role_desc.admin", "Full access to all devices and system")}
+									{t("users.role_desc.admin")}
 								</div>
 							</div>
 						</Select.Option>
@@ -227,18 +227,18 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 				{isEdit && (
 					<Form.Item
 						name="is_active"
-						label={t("users.table.status", "Status")}
+						label={t("users.table.status")}
 						valuePropName="checked"
 					>
 						<Switch
-							checkedChildren={t("users.status.active", "Active")}
-							unCheckedChildren={t("users.status.inactive", "Inactive")}
+							checkedChildren={t("users.status.active")}
+							unCheckedChildren={t("users.status.inactive")}
 						/>
 					</Form.Item>
 				)}
 
 				{role === "operator" && (
-					<Form.Item label={t("users.table.devices", "Available Devices")}>
+					<Form.Item label={t("users.table.devices")}>
 						<Transfer
 							dataSource={allDevices}
 							targetKeys={selectedDeviceIds}
@@ -249,23 +249,23 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 								height: 300,
 							}}
 							locale={{
-								itemUnit: t("common.item", "item"),
-								itemsUnit: t("common.items", "items"),
-								searchPlaceholder: t("common.search", "Search"),
-								selectAll: t("common.selectAll", "Select all"),
-								selectInvert: t("common.selectInvert", "Invert selection"),
+								itemUnit: t("common.item"),
+								itemsUnit: t("common.items"),
+								searchPlaceholder: t("common.search"),
+								selectAll: t("common.selectAll"),
+								selectInvert: t("common.selectInvert"),
 							}}
 							disabled={devicesLoading}
 						/>
 						<div style={{ marginTop: 8, fontSize: "12px", color: "#8c8c8c" }}>
-							{t("users.devices_help", "Select devices this user can access")}
+							{t("users.devices_help")}
 						</div>
 					</Form.Item>
 				)}
 
 				{role === "administrator" && (
 					<div style={{ padding: "12px", backgroundColor: "#f0f8ff", borderRadius: "4px", marginBottom: "16px" }}>
-						{t("users.admin_note", "Administrators have access to all devices automatically")}
+						{t("users.admin_note")}
 					</div>
 				)}
 			</Form>

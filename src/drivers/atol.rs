@@ -354,7 +354,6 @@ impl AtolDriver {
         fptr.set_param_int(LIBFPTR_PARAM_REPORT_TYPE, LIBFPTR_RT_CLOSE_SHIFT as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set report type: {}", e)))?;
 
-        // Allow controlling Z-report printing via command params and device settings.
         let report_format = if print_on_tape {
             LIBFPTR_RPF_ELECTRONIC_AND_PRINT
         } else {
@@ -442,15 +441,12 @@ impl AtolDriver {
         let fptr = self.fptr.as_ref()
             .ok_or_else(|| DriverError::NotConnected)?;
         
-        // Set data type parameter to query serial number
         fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_SERIAL_NUMBER as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
-        
-        // Query data from device
+
         fptr.query_data()
             .map_err(|e| DriverError::CommandError(format!("Failed to query data: {}", e)))?;
-        
-        // Get serial number
+
         let serial_number = fptr.get_param_str(LIBFPTR_PARAM_SERIAL_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get serial number: {}", e)))?;
         
@@ -492,7 +488,6 @@ impl DeviceDriver for AtolDriver {
     async fn connect(&mut self, params: &ConnectionParams) -> DriverResult<()> {
         let atol_params = self.validate_params(params)?;
 
-        // Check if already connected with the same parameters
         if self.is_connected() {
             if let Some(current_params) = &self.connection_params {
                 if current_params == &atol_params {
@@ -511,15 +506,12 @@ impl DeviceDriver for AtolDriver {
             atol_params.model
         );
 
-        // Load fptr10.dll only if not already loaded
         let fptr = Fptr10Library::new()
             .map_err(|e| DriverError::DriverNotLoaded(e))?;
-        
-        // Configure model
+
         fptr.set_setting(LIBFPTR_SETTING_MODEL, &LIBFPTR_MODEL_ATOL_AUTO.to_string())
             .map_err(|e| DriverError::ConnectionError(format!("Failed to set model: {}", e)))?;
-        
-        // Configure connection type
+
         use crate::models::ConnectionType;
         match atol_params.connection_type {
             ConnectionType::Usb => {
@@ -562,14 +554,12 @@ impl DeviceDriver for AtolDriver {
                 }
             }
             ConnectionType::Bluetooth => {
-                // TODO: Implement Bluetooth support
                 return Err(DriverError::InvalidParameters(
                     "Bluetooth connection not yet supported".to_string()
                 ));
             }
         }
-        
-        // Set passwords if provided
+
         if !atol_params.access_password.is_empty() {
             fptr.set_setting(LIBFPTR_SETTING_ACCESS_PASSWORD, &atol_params.access_password)
                 .map_err(|e| DriverError::ConnectionError(format!("Failed to set access password: {}", e)))?;
@@ -578,13 +568,11 @@ impl DeviceDriver for AtolDriver {
         fptr.set_setting(LIBFPTR_SETTING_USER_PASSWORD, &atol_params.admin_password.to_string())
             .map_err(|e| DriverError::ConnectionError(format!("Failed to set admin password: {}", e)))?;
         
-        // Set OFD channel
         if atol_params.ofd_channel != "Автоматически" {
             fptr.set_setting(LIBFPTR_SETTING_OFD_CHANNEL, &atol_params.ofd_channel)
                 .map_err(|e| DriverError::ConnectionError(format!("Failed to set OFD channel: {}", e)))?;
         }
-        
-        // Open connection
+
         fptr.open()
             .map_err(|e| DriverError::ConnectionError(format!("Failed to open connection: {}", e)))?;
 
@@ -710,23 +698,18 @@ impl DeviceDriver for AtolDriver {
         let fptr = self.fptr.as_ref()
             .ok_or_else(|| DriverError::NotConnected)?;
 
-        // Set data type parameter to query device status
         fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
-        
-        // Query data from device
+
         fptr.query_data()
             .map_err(|e| DriverError::CommandError(format!("Failed to query status: {}", e)))?;
-        
-        // Get shift state (0 - closed, 1 - opened, 2 - expired)
+
         let shift_state = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_STATE)
             .unwrap_or(0);
         let shift_opened = shift_state == 1;
-        
-        // Get shift number
+
         let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER).ok();
-        
-        // Get model name
+
         let model_name = fptr.get_param_str(LIBFPTR_PARAM_MODEL_NAME).ok();
 
         Ok(DeviceStatus {

@@ -12,14 +12,11 @@ pub async fn init_database(database_url: &str) -> Result<DbPool> {
     use std::path::{Path, PathBuf};
     use std::env;
 
-    // Extract database file path from URL
     let db_path = database_url.strip_prefix("sqlite://").unwrap_or("data/data.db");
-    
-    // Convert to absolute path if relative
+
     let full_db_path = if Path::new(db_path).is_absolute() {
         db_path.to_string()
     } else {
-        // Use ProgramData for services, APPDATA for user mode, or current dir as fallback
         let base_dir = if let Ok(program_data) = env::var("ProgramData") {
             PathBuf::from(program_data).join("OpenKKMServer")
         } else if let Ok(appdata) = env::var("APPDATA") {
@@ -33,20 +30,17 @@ pub async fn init_database(database_url: &str) -> Result<DbPool> {
 
     tracing::info!("Database path: {}", full_db_path);
 
-    // Get parent directory of database file and ensure it exists
     if let Some(parent) = Path::new(&full_db_path).parent() {
         std::fs::create_dir_all(parent)?;
         tracing::info!("Database parent directory created/exists: {:?}", parent);
     }
 
-    // Create database file if it doesn't exist
     let db_file_path = Path::new(&full_db_path);
     if !db_file_path.exists() {
         std::fs::File::create(db_file_path)?;
         tracing::info!("Database file created: {:?}", db_file_path);
     }
 
-    // Construct proper SQLite URL with absolute path
     let sqlite_url = format!("sqlite://{}", full_db_path);
     
     tracing::info!("Connecting to database: {}", sqlite_url);
@@ -142,12 +136,10 @@ pub async fn run_migrations(pool: &DbPool) -> Result<()> {
     .execute(pool)
     .await?;
 
-    // Create indexes
     sqlx::query("CREATE INDEX IF NOT EXISTS idx_devices_active ON devices(is_active)")
         .execute(pool)
         .await?;
-    
-    // Device code is stored in `name` and must be unique
+
     sqlx::query("CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_name_unique ON devices(name)")
         .execute(pool)
         .await?;
@@ -168,7 +160,6 @@ pub async fn run_migrations(pool: &DbPool) -> Result<()> {
         .execute(pool)
         .await?;
 
-    // Create user_devices table (many-to-many relationship)
     sqlx::query(
         r#"
         CREATE TABLE IF NOT EXISTS user_devices (
@@ -199,7 +190,6 @@ pub async fn run_migrations(pool: &DbPool) -> Result<()> {
 pub async fn create_default_user(pool: &DbPool) -> Result<()> {
     use crate::models::{User, UserRole};
 
-    // Check if admin user exists
     let exists = sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM users WHERE username = 'admin'"
     )

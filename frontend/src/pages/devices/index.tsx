@@ -25,7 +25,7 @@ export default function DevicesPage() {
 		}
 		catch (error) {
 			console.error("Error loading devices:", error);
-			message.error(t("devices.error.load", "Error loading devices"));
+			message.error(t("devices.error.load"));
 		}
 		finally {
 			setLoading(false);
@@ -55,11 +55,11 @@ export default function DevicesPage() {
 	const handleDelete = async (id: string) => {
 		try {
 			await deleteDevice(id);
-			message.success(t("devices.success.deleted", "Device deleted"));
+			message.success(t("devices.success.deleted"));
 			loadDevices();
 		}
 		catch (error) {
-			message.error(t("devices.error.delete", "Error deleting device"));
+			message.error(t("devices.error.delete"));
 		}
 	};
 
@@ -85,23 +85,23 @@ export default function DevicesPage() {
 	const handleCopyCode = async (code: string) => {
 		try {
 			await navigator.clipboard.writeText(code);
-			message.success(t("devices.success.code_copied", "Code copied"));
+			message.success(t("devices.success.code_copied"));
 		}
 		catch (error) {
-			message.error(t("devices.error.copy_code", "Failed to copy code"));
+			message.error(t("devices.error.copy_code"));
 		}
 	};
 
 	const columns = [
 		{
-			title: t("devices.table.code", "Код"),
+			title: t("devices.table.code"),
 			dataIndex: "name",
 			key: "name",
 			width: 180,
 			render: (name: string) => (
 				<Space size={6}>
 					<strong>{name}</strong>
-					<Tooltip title={t("common.copy", "Copy")}>
+					<Tooltip title={t("common.copy")}>
 						<Button
 							type="text"
 							size="small"
@@ -113,7 +113,7 @@ export default function DevicesPage() {
 			),
 		},
 		{
-			title: t("devices.table.type", "Type"),
+			title: t("devices.table.type"),
 			dataIndex: "device_type",
 			key: "device_type",
 			filters: deviceTypes.map(type => ({
@@ -127,7 +127,7 @@ export default function DevicesPage() {
 			},
 		},
 		{
-			title: t("devices.table.protocol", "Protocol"),
+			title: t("devices.table.protocol"),
 			dataIndex: "protocol",
 			key: "protocol",
 			filters: deviceProtocols.filter(protocol => !protocol.disabled).map(protocol => ({
@@ -141,23 +141,23 @@ export default function DevicesPage() {
 			},
 		},
 		{
-			title: t("devices.table.serial_number", "Serial Number"),
+			title: t("devices.table.serial_number"),
 			dataIndex: "serial_number",
 			key: "serial_number",
 			render: (num: string | null) => num || "-",
 		},
 		{
-			title: t("devices.table.status", "Status"),
+			title: t("devices.table.status"),
 			dataIndex: "is_active",
 			key: "is_active",
 			render: (is_active: boolean) => (
 				<Tag color={is_active ? "green" : "red"}>
-					{is_active ? t("devices.status.active", "Active") : t("devices.status.inactive", "Inactive")}
+					{is_active ? t("devices.status.active") : t("devices.status.inactive")}
 				</Tag>
 			),
 		},
 		{
-			title: t("devices.table.actions", "Actions"),
+			title: t("devices.table.actions"),
 			key: "actions",
 			render: (_: any, record: Device) => (
 				<Space>
@@ -166,16 +166,16 @@ export default function DevicesPage() {
 						size="small"
 						onClick={() => handleEdit(record)}
 					>
-						{t("common.edit", "Edit")}
+						{t("common.edit")}
 					</Button>
 					<Popconfirm
-						title={t("devices.confirm.delete", "Delete device?")}
+						title={t("devices.confirm.delete")}
 						onConfirm={() => handleDelete(record.id)}
-						okText={t("common.yes", "Yes")}
-						cancelText={t("common.no", "No")}
+						okText={t("common.yes")}
+						cancelText={t("common.no")}
 					>
 						<Button icon={<DeleteOutlined />} size="small" danger>
-							{t("common.delete", "Delete")}
+							{t("common.delete")}
 						</Button>
 					</Popconfirm>
 				</Space>
@@ -192,7 +192,7 @@ export default function DevicesPage() {
 					icon={<PlusOutlined />}
 					onClick={handleAdd}
 				>
-					{t("devices.add_device", "Add Device")}
+					{t("devices.add_device")}
 				</Button>
 			</div>
 

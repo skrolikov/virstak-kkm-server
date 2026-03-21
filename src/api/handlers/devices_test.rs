@@ -26,13 +26,9 @@ pub async fn test_connection_params(
 ) -> Result<Json<TestConnectionResponse>> {
     use crate::models::{Command, DeviceProtocol};
 
-    // Parse protocol
     let protocol: DeviceProtocol = serde_json::from_value(serde_json::json!(payload.protocol))
         .map_err(|e| AppError::Validation(format!("Invalid protocol: {}", e)))?;
 
-    // Get driver
-    // If device_id is provided (testing existing device), use shared driver instance
-    // Otherwise create a new temporary driver for testing new device
     let driver = if let Some(device_id) = &payload.device_id {
         state
             .driver_manager
@@ -49,7 +45,6 @@ pub async fn test_connection_params(
 
     let mut driver_guard = driver.lock().await;
 
-    // Test connection
     let connect_result = driver_guard.connect(&payload.connection_params).await;
 
     if let Err(e) = connect_result {
@@ -61,7 +56,6 @@ pub async fn test_connection_params(
         }));
     }
 
-    // Try to get serial number
     let serial_number_cmd = Command::new(
         "test-device".to_string(),
         "get_serial_number".to_string(),
@@ -93,15 +87,12 @@ pub async fn test_connection_params(
         Err(_) => (None, None),
     };
 
-    // Disconnect (only if testing new device)
     if payload.device_id.is_none() {
         let _ = driver_guard.disconnect().await;
     }
-    
-    // Drop the driver guard before doing database operations
+
     drop(driver_guard);
 
-    // If testing existing device and got serial number, save it to database
     let mut saved_to_db = false;
     if let (Some(device_id), Some(ref serial_number)) = (&payload.device_id, &serial_info.0) {
         match db_devices::update_device_serial_number(&state.db_pool, device_id, serial_number).await {

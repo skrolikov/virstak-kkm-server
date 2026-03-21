@@ -37,7 +37,7 @@ impl HealthCheckService {
         loop {
             ticker.tick().await;
             tracing::trace!("Health check tick - starting device check");
-            
+
             if let Err(e) = self.check_all_devices().await {
                 tracing::error!("Health check failed: {}", e);
             }
@@ -46,9 +46,8 @@ impl HealthCheckService {
 
     /// Check health of all active devices
     async fn check_all_devices(&self) -> Result<(), AppError> {
-        // Get all active devices from database
         let devices = list_devices(&self.pool).await?;
-        
+
         let active_devices: Vec<_> = devices.into_iter()
             .filter(|d| d.is_active)
             .collect();
@@ -77,17 +76,13 @@ impl HealthCheckService {
     /// Check health of a single device
     async fn check_device_health(&self, device: &crate::models::Device) -> Result<(), AppError> {
         let protocol = device.get_protocol();
-        
-        // Get the shared driver instance for this device
-        // This ensures we don't create multiple connections to the same physical device
+
         let driver = self.driver_manager.get_driver_for_device(&device.id, &protocol).await?;
-        
-        // Lock the driver and get device status
+
         let mut driver_guard = driver.lock().await;
-        
-        // Connect to device for health check
+
         let connection_params = device.get_connection_params();
-        
+
         match driver_guard.connect(&connection_params).await {
             Ok(_) => {
                 tracing::debug!("Connected to device {} ({}) for health check", device.name, device.id);
@@ -99,18 +94,16 @@ impl HealthCheckService {
                     device.id,
                     e
                 );
-                // Device is offline, log and return
                 tracing::warn!(
                     "Device {} ({}) is OFFLINE (connection failed: {})",
                     device.name,
                     device.id,
                     e
                 );
-                return Ok(()); // Don't fail the entire health check
+                return Ok(());
             }
         }
-        
-        // Try to get device status
+
         match driver_guard.get_device_status().await {
             Ok(status) => {
                 tracing::info!(
@@ -122,7 +115,6 @@ impl HealthCheckService {
                     status.shift_opened
                 );
 
-                // Log status changes
                 if !status.is_online {
                     tracing::warn!(
                         "Device {} ({}) is OFFLINE",
@@ -149,9 +141,6 @@ impl HealthCheckService {
                     );
                 }
 
-                // Note: We don't disconnect here - connection is reused
-                // The shared driver instance stays connected for subsequent operations
-                
                 Ok(())
             }
             Err(e) => {
@@ -161,10 +150,8 @@ impl HealthCheckService {
                     device.id,
                     e
                 );
-                
-                // Don't disconnect on error either - let Drop handle it
-                
-                Ok(()) // Return Ok to not fail the entire health check
+
+                Ok(())
             }
         }
     }
@@ -176,11 +163,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_health_check_service_creation() {
-        // This is a basic test to ensure the service can be created
-        // More comprehensive tests would require mocking the database and driver manager
         let pool = SqlitePool::connect(":memory:").await.unwrap();
         let driver_manager = Arc::new(DriverManager::new());
-        
+
         let service = HealthCheckService::new(pool, driver_manager);
         assert_eq!(service.check_interval, Duration::from_secs(30));
     }

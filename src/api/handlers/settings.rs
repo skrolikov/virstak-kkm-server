@@ -61,7 +61,6 @@ pub async fn update_settings(
         config.server.command_timeout = timeout;
     }
 
-    // Save config to file
     config.save()?;
 
     Ok(Json(config))

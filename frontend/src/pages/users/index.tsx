@@ -25,7 +25,7 @@ export default function UsersPage() {
 			setUsers(data);
 		}
 		catch (error: any) {
-			message.error(t("users.error.load", "Error loading users"));
+			message.error(t("users.error.load"));
 		}
 		finally {
 			setLoading(false);
@@ -35,11 +35,11 @@ export default function UsersPage() {
 	const handleDelete = async (id: string) => {
 		try {
 			await deleteUser(id);
-			message.success(t("users.success.deleted", "User deleted"));
+			message.success(t("users.success.deleted"));
 			loadUsers();
 		}
 		catch (error: any) {
-			message.error(t("users.error.delete", "Error deleting user"));
+			message.error(t("users.error.delete"));
 		}
 	};
 
@@ -66,79 +66,79 @@ export default function UsersPage() {
 
 	const columns = [
 		{
-			title: t("users.table.username", "Username"),
+			title: t("users.table.username"),
 			dataIndex: "username",
 			key: "username",
 			sorter: (a: User, b: User) => a.username.localeCompare(b.username),
 		},
 		{
-			title: t("users.table.email", "Email"),
+			title: t("users.table.email"),
 			dataIndex: "email",
 			key: "email",
 			render: (email: string | null) => email || "-",
 		},
 		{
-			title: t("users.table.role", "Role"),
+			title: t("users.table.role"),
 			dataIndex: "role",
 			key: "role",
 			render: (role: string) => (
 				<Tag color={role === "administrator" ? "blue" : "green"}>
-					{role === "administrator" ? t("users.roles.admin", "Administrator") : t("users.roles.operator", "Operator")}
+					{role === "administrator" ? t("users.roles.admin") : t("users.roles.operator")}
 				</Tag>
 			),
 			filters: [
-				{ text: t("users.roles.admin", "Administrator"), value: "administrator" },
-				{ text: t("users.roles.operator", "Operator"), value: "operator" },
+				{ text: t("users.roles.admin"), value: "administrator" },
+				{ text: t("users.roles.operator"), value: "operator" },
 			],
 			onFilter: (value: any, record: User) => record.role === value,
 		},
 		{
-			title: t("users.table.devices", "Available Devices"),
+			title: t("users.table.devices"),
 			dataIndex: "device_ids",
 			key: "device_ids",
 			render: (deviceIds: string[], record: User) => {
 				if (record.role === "administrator") {
 					return (
-						<Tooltip title={t("users.admin_all_devices", "Administrator has access to all devices")}>
+						<Tooltip title={t("users.admin_all_devices")}>
 							<Tag color="blue" icon={<DesktopOutlined />}>
-								{t("users.all_devices", "All devices")}
+								{t("users.all_devices")}
 							</Tag>
 						</Tooltip>
 					);
 				}
 
 				if (!deviceIds || deviceIds.length === 0) {
-					return <Tag color="orange">{t("users.no_devices", "No access")}</Tag>;
+					return <Tag color="orange">{t("users.no_devices")}</Tag>;
 				}
 
 				return (
-					<Tooltip title={`${t("users.access_to", "Access to")} ${deviceIds.length} ${t("users.devices_count", "device(s)")}`}>
+					<Tooltip title={`${t("users.access_to")} ${deviceIds.length} ${t("users.devices_count")}`}>
 						<Tag color="green" icon={<DesktopOutlined />}>
 							{deviceIds.length}
 							{" "}
-							{deviceIds.length === 1 ? t("users.device", "device") : t("users.devices", "devices")}
+							{deviceIds.length === 1 ? t("users.device") : t("users.devices")}
 						</Tag>
 					</Tooltip>
 				);
 			},
 		},
 		{
-			title: t("users.table.status", "Status"),
+			title: t("users.table.status"),
 			dataIndex: "is_active",
 			key: "is_active",
 			render: (is_active: boolean) => (
 				<Tag color={is_active ? "green" : "red"}>
-					{is_active ? t("users.status.active", "Active") : t("users.status.inactive", "Inactive")}
+					{is_active ? t("users.status.active") : t("users.status.inactive")}
 				</Tag>
 			),
 			filters: [
-				{ text: t("users.status.active", "Active"), value: true },
-				{ text: t("users.status.inactive", "Inactive"), value: false },
+				{ text: t("users.status.active"), value: true },
+				{ text: t("users.status.inactive"), value: false },
 			],
 			onFilter: (value: any, record: User) => record.is_active === value,
 		},
 		{
-			title: t("users.table.actions", "Actions"),
+			title: t("users.table.actions"),
 			key: "actions",
 			render: (_: any, record: User) => (
 				<Space>
@@ -147,17 +147,17 @@ export default function UsersPage() {
 						size="small"
 						onClick={() => handleEdit(record.id)}
 					>
-						{t("common.edit", "Edit")}
+						{t("common.edit")}
 					</Button>
 					<Popconfirm
-						title={t("users.confirm.delete", "Delete user?")}
-						description={t("users.confirm.delete_desc", "This action cannot be undone")}
+						title={t("users.confirm.delete")}
+						description={t("users.confirm.delete_desc")}
 						onConfirm={() => handleDelete(record.id)}
-						okText={t("common.yes", "Yes")}
-						cancelText={t("common.no", "No")}
+						okText={t("common.yes")}
+						cancelText={t("common.no")}
 					>
 						<Button icon={<DeleteOutlined />} size="small" danger>
-							{t("common.delete", "Delete")}
+							{t("common.delete")}
 						</Button>
 					</Popconfirm>
 				</Space>
@@ -169,9 +169,9 @@ export default function UsersPage() {
 		<BasicContent>
 			<div className="mb-6 flex items-center justify-between">
 				<div>
-					<h1 className="text-2xl font-bold">{t("users.title", "Users")}</h1>
+					<h1 className="text-2xl font-bold">{t("users.title")}</h1>
 					<p className="text-gray-500 mt-1">
-						{t("users.description", "User management and device access control")}
+						{t("users.description")}
 					</p>
 				</div>
 				<Button
@@ -179,7 +179,7 @@ export default function UsersPage() {
 					icon={<PlusOutlined />}
 					onClick={handleAdd}
 				>
-					{t("users.add_user", "Add User")}
+					{t("users.add_user")}
 				</Button>
 			</div>
 
@@ -191,7 +191,7 @@ export default function UsersPage() {
 				pagination={{
 					pageSize: 10,
 					showSizeChanger: true,
-					showTotal: total => `${t("users.total", "Total users")}: ${total}`,
+					showTotal: total => `${t("users.total")}: ${total}`,
 				}}
 			/>
 

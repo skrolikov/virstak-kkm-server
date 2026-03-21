@@ -23,7 +23,6 @@ impl DriverManager {
     }
 
     pub fn register_default_drivers(&self) -> Result<(), DriverError> {
-        // Drivers are created on-demand per device
         Ok(())
     }
 
@@ -37,13 +36,11 @@ impl DriverManager {
     ) -> Result<Arc<Mutex<Box<dyn DeviceDriver>>>, DriverError> {
         let mut drivers = self.drivers.lock().await;
         
-        // Check if driver already exists for this device
         if let Some(driver) = drivers.get(device_id) {
             tracing::trace!("Reusing existing driver instance for device {}", device_id);
             return Ok(Arc::clone(driver));
         }
-        
-        // Create new driver instance for this device
+
         let driver: Box<dyn DeviceDriver> = match protocol {
             DeviceProtocol::Atol => Box::new(AtolDriver::new()),
             DeviceProtocol::ShtrihM => Box::new(ShtrihMDriver::new()),

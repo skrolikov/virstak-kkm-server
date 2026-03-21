@@ -31,32 +31,27 @@ pub struct DashboardStats {
 pub async fn get_dashboard_stats(
     State(state): State<AppState>,
 ) -> Result<Json<DashboardStats>> {
-    // Get all devices
     let devices = db_devices::list_devices(&state.db_pool).await?;
     
     let total_devices = devices.len();
     let active_devices = devices.iter().filter(|d| d.is_active).count();
     let inactive_devices = total_devices - active_devices;
     
-    // Check online/offline status for active devices
     let mut online_devices = 0;
     let mut offline_devices = 0;
     
     for device in devices.iter().filter(|d| d.is_active) {
         let protocol = device.get_protocol();
         
-        // Get the shared driver instance for this device
         if let Ok(driver) = state.driver_manager.get_driver_for_device(&device.id, &protocol).await {
             let driver_guard = driver.lock().await;
-            
-            // Check if device is connected
+
             if driver_guard.is_connected() {
                 online_devices += 1;
             } else {
                 offline_devices += 1;
             }
         } else {
-            // If can't get driver, consider offline
             offline_devices += 1;
         }
     }

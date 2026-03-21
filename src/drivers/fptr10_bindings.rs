@@ -1,5 +1,3 @@
-// FFI bindings for Atol DTO10 driver (fptr10.dll)
-
 use libloading::{Library, Symbol};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -8,10 +6,7 @@ use std::sync::Arc;
 use winreg::enums::*;
 use winreg::RegKey;
 
-// Constants
 pub const LIBFPTR_OK: i32 = 0;
-
-// Parameters
 pub const LIBFPTR_PARAM_DATA_TYPE: i32 = 65587;
 pub const LIBFPTR_PARAM_SERIAL_NUMBER: i32 = 65559;
 pub const LIBFPTR_PARAM_MODEL_NAME: i32 = 65603;
@@ -37,7 +32,6 @@ pub const LIBFPTR_PARAM_FN_NUMBER: i32 = 65893;
 pub const LIBFPTR_PARAM_CASHIER_NAME: i32 = 1021;
 pub const LIBFPTR_PARAM_CASHIER_VATIN: i32 = 1203;
 
-// Settings
 pub const LIBFPTR_SETTING_MODEL: &str = "Model";
 pub const LIBFPTR_SETTING_PORT: &str = "Port";
 pub const LIBFPTR_SETTING_BAUDRATE: &str = "BaudRate";
@@ -47,24 +41,19 @@ pub const LIBFPTR_SETTING_ACCESS_PASSWORD: &str = "AccessPassword";
 pub const LIBFPTR_SETTING_USER_PASSWORD: &str = "UserPassword";
 pub const LIBFPTR_SETTING_OFD_CHANNEL: &str = "OfdChannel";
 
-// Port types
 pub const LIBFPTR_PORT_COM: i32 = 0;
 pub const LIBFPTR_PORT_USB: i32 = 1;
 pub const LIBFPTR_PORT_TCPIP: i32 = 2;
 
-// Data types
 pub const LIBFPTR_DT_STATUS: i32 = 0;
 pub const LIBFPTR_DT_SERIAL_NUMBER: i32 = 16;
 
-// Receipt types
 pub const LIBFPTR_RT_SELL: i32 = 1;
 pub const LIBFPTR_RT_SELL_RETURN: i32 = 2;
 
-// Payment types
 pub const LIBFPTR_PT_CASH: i32 = 0;
 pub const LIBFPTR_PT_ELECTRONICALLY: i32 = 1;
 
-// Tax types
 pub const LIBFPTR_TAX_VAT18: i32 = 1;
 pub const LIBFPTR_TAX_NO: i32 = 6;
 pub const LIBFPTR_TAX_VAT0: i32 = 5;
@@ -83,7 +72,6 @@ pub const LIBFPTR_TAX_VAT10_110: i32 = 4;
 pub const LIBFPTR_TAX_VAT20_120: i32 = 8;
 pub const LIBFPTR_TAX_VAT22_122: i32 = 14;
 
-// Payment method types (признак способа расчета)
 pub const LIBFPTR_PMT_FULL_PAYMENT: i32 = 1;
 pub const LIBFPTR_PMT_PREPAYMENT: i32 = 2;
 pub const LIBFPTR_PMT_ADVANCE: i32 = 3;
@@ -91,7 +79,6 @@ pub const LIBFPTR_PMT_CREDIT: i32 = 4;
 pub const LIBFPTR_PMT_PARTIAL_PAYMENT: i32 = 5;
 pub const LIBFPTR_PMT_CREDIT_PAYMENT: i32 = 6;
 
-// Payment object types (признак предмета расчета)
 pub const LIBFPTR_PO_COMMODITY: i32 = 1;
 pub const LIBFPTR_PO_SERVICE: i32 = 2;
 pub const LIBFPTR_PO_JOB: i32 = 3;
@@ -105,16 +92,13 @@ pub const LIBFPTR_PO_AGENT_COMMISSION: i32 = 10;
 pub const LIBFPTR_PO_COMPOSITE: i32 = 11;
 pub const LIBFPTR_PO_ANOTHER: i32 = 12;
 
-// Report types
 pub const LIBFPTR_RT_CLOSE_SHIFT: i32 = 0;
 pub const LIBFPTR_RT_X: i32 = 1;
 
-// Report print format
 pub const LIBFPTR_RPF_ELECTRONIC_AND_PRINT: i32 = 0;
 pub const LIBFPTR_RPF_ONLY_ELECTRONIC: i32 = 1;
 pub const LIBFPTR_RPF_ONLY_PRINT: i32 = 2;
 
-// Model types
 pub const LIBFPTR_MODEL_ATOL_47FA: i32 = 48;
 pub const LIBFPTR_MODEL_ALLIANCE_20F: i32 = 50;
 pub const LIBFPTR_MODEL_ATOL_25F: i32 = 57;
@@ -148,7 +132,6 @@ pub const LIBFPTR_MODEL_ATOL_35F: i32 = 97;
 pub const LIBFPTR_MODEL_ATOL_27_FP7_F: i32 = 99;
 pub const LIBFPTR_MODEL_ATOL_AUTO: i32 = 500;
 
-// Function types
 type CreateFn = unsafe extern "C" fn(*mut *mut std::ffi::c_void) -> i32;
 type DestroyFn = unsafe extern "C" fn(*mut *mut std::ffi::c_void) -> i32;
 type OpenFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
@@ -215,7 +198,6 @@ impl Fptr10Library {
         
         let library_arc = Arc::new(library);
         
-        // Load all required functions
         let create: Symbol<CreateFn> = unsafe {
             library_arc
                 .get(b"libfptr_create\0")
@@ -342,7 +324,6 @@ impl Fptr10Library {
                 .map_err(|e| format!("Failed to load libfptr_operator_login: {}", e))?
         };
         
-        // Leak symbols to get 'static lifetime (they're valid as long as library is loaded)
         let create: Symbol<'static, CreateFn> = unsafe { std::mem::transmute(create) };
         let destroy: Symbol<'static, DestroyFn> = unsafe { std::mem::transmute(destroy) };
         let open: Symbol<'static, OpenFn> = unsafe { std::mem::transmute(open) };
@@ -365,7 +346,6 @@ impl Fptr10Library {
         let report: Symbol<'static, ReportFn> = unsafe { std::mem::transmute(report) };
         let operator_login: Symbol<'static, OperatorLoginFn> = unsafe { std::mem::transmute(operator_login) };
         
-        // Create driver instance
         let mut handle: *mut std::ffi::c_void = std::ptr::null_mut();
         let result = unsafe { create(&mut handle) };
         
@@ -402,7 +382,6 @@ impl Fptr10Library {
     
     /// Find fptr10.dll path from registry
     fn find_library_path() -> Result<PathBuf, String> {
-        // Try to find from registry
         match RegKey::predef(HKEY_LOCAL_MACHINE)
             .open_subkey(r"SOFTWARE\ATOL\Drivers\10.0\KKT")
         {
@@ -419,7 +398,6 @@ impl Fptr10Library {
             }
         }
         
-        // Fallback to default path
         let default_path = PathBuf::from(r"C:\Program Files\ATOL\Drivers10\KKT\bin\fptr10.dll");
         if default_path.exists() {
             return Ok(default_path);

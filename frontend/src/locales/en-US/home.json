@@ -40,12 +40,12 @@
 	},
 	"welcome": {
 		"title": "Welcome to Open KKM Server",
-		"description": "Cash equipment management system",
+		"description": "Service for centralized cash equipment management and a unified REST API",
 		"features": {
-			"atol": "Atol and Shtrih-M fiscal register support",
-			"api": "RESTful API for integration",
-			"queue": "Command queues for each device",
-			"history": "Complete operation history"
+			"drivers": "Support for multiple drivers: Atol, Shtrih-M, and cash register emulator",
+			"api": "Unified REST API for integrations and client applications",
+			"queue": "Command queues with operation execution tracking",
+			"service": "Web UI, OpenAPI, and Windows service mode with a tray icon"
 		}
 	}
 }

@@ -227,7 +227,6 @@ pub async fn submit_command(
         payload.command
     );
 
-    // Validate device exists by code
     let device = crate::db::devices::get_device_by_code(&state.db_pool, &payload.device_code)
         .await?
         .ok_or_else(|| AppError::NotFound(format!(
@@ -242,18 +241,15 @@ pub async fn submit_command(
         device.is_active
     );
 
-    // Check access permissions
     let user_role = user.get_role();
     match user_role {
         UserRole::Administrator => {
-            // Администратор имеет доступ ко всем устройствам
             tracing::debug!(
                 "Administrator {} has access to all devices",
                 user.username
             );
         }
         UserRole::Operator => {
-            // Оператор имеет доступ только к назначенным устройствам
             let user_devices = db_users::get_user_devices(&state.db_pool, &user.id).await?;
             
             if !user_devices.contains(&device.id) {
@@ -278,7 +274,6 @@ pub async fn submit_command(
         }
     }
 
-    // Create command
     let command = Command::new(
         device.id,
         payload.command,
@@ -290,7 +285,6 @@ pub async fn submit_command(
     let created_at = command.created_at;
     let status = command.get_status();
 
-    // Submit to executor
     let executor = CommandExecutor::new(
         state.driver_manager.clone(),
         state.queue_manager.clone(),
@@ -361,14 +355,10 @@ pub async fn get_command(
         .await?
         .ok_or_else(|| AppError::NotFound("Command not found".to_string()))?;
 
-    // Check access permissions
     let user_role = user.get_role();
     match user_role {
-        UserRole::Administrator => {
-            // Администратор имеет доступ ко всем командам
-        }
+        UserRole::Administrator => {}
         UserRole::Operator => {
-            // Оператор может видеть только команды для своих устройств
             let user_devices = db_users::get_user_devices(&state.db_pool, &user.id).await?;
             
             if !user_devices.contains(&command.device_id) {

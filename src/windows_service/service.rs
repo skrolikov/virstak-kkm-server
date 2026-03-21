@@ -13,11 +13,12 @@ use windows_service::{
 
 const SERVICE_NAME: &str = "OpenKKMServer";
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
+const SERVICE_USER_CONTROL_SDDL: &str =
+    r#"D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;IU)(A;;CCLCSWRPWPDTLOCRRC;;;SU)"#;
 
 define_windows_service!(ffi_service_main, service_main);
 
 pub fn run_service() -> Result<()> {
-    // Register the service with the system
     service_dispatcher::start(SERVICE_NAME, ffi_service_main)?;
     Ok(())
 }
@@ -31,7 +32,6 @@ fn service_main(_arguments: Vec<OsString>) {
 fn run_service_impl() -> Result<()> {
     let (shutdown_tx, mut shutdown_rx) = tokio::sync::mpsc::channel::<()>(1);
 
-    // Define service control handler
     let event_handler = move |control_event| -> ServiceControlHandlerResult {
         match control_event {
             ServiceControl::Stop | ServiceControl::Shutdown => {
@@ -43,10 +43,8 @@ fn run_service_impl() -> Result<()> {
         }
     };
 
-    // Register service control handler
     let status_handle = service_control_handler::register(SERVICE_NAME, event_handler)?;
 
-    // Tell Windows that service is starting
     status_handle.set_service_status(ServiceStatus {
         service_type: SERVICE_TYPE,
         current_state: ServiceState::StartPending,
@@ -57,7 +55,6 @@ fn run_service_impl() -> Result<()> {
         process_id: None,
     })?;
 
-    // Start the actual service
     let runtime = tokio::runtime::Runtime::new()?;
     let server_handle = runtime.spawn(async move {
         if let Err(e) = run_server().await {
@@ -65,7 +62,6 @@ fn run_service_impl() -> Result<()> {
         }
     });
 
-    // Tell Windows that service is running
     status_handle.set_service_status(ServiceStatus {
         service_type: SERVICE_TYPE,
         current_state: ServiceState::Running,
@@ -78,14 +74,12 @@ fn run_service_impl() -> Result<()> {
 
     tracing::info!("Service started successfully");
 
-    // Wait for shutdown signal
     runtime.block_on(async {
         shutdown_rx.recv().await;
     });
 
     tracing::info!("Shutting down service...");
 
-    // Tell Windows that service is stopping
     status_handle.set_service_status(ServiceStatus {
         service_type: SERVICE_TYPE,
         current_state: ServiceState::StopPending,
@@ -96,10 +90,8 @@ fn run_service_impl() -> Result<()> {
         process_id: None,
     })?;
 
-    // Stop the server
     server_handle.abort();
 
-    // Tell Windows that service has stopped
     status_handle.set_service_status(ServiceStatus {
         service_type: SERVICE_TYPE,
         current_state: ServiceState::Stopped,
@@ -120,7 +112,6 @@ async fn run_server() -> Result<()> {
     use std::sync::Arc;
     use tokio::sync::Mutex;
 
-    // Initialize
     let config = Config::load()?;
     let db_pool = db::init_database(&config.database.url).await?;
     db::run_migrations(&db_pool).await?;
@@ -138,14 +129,13 @@ async fn run_server() -> Result<()> {
         config: config.clone(),
     };
 
-    // Start web server
     api::start_server(app_state, &config.server.host, config.server.port).await?;
 
     Ok(())
 }
 
 pub fn install_service() -> Result<()> {
-    use std::env;
+    use std::{env, process::Command};
     use windows_service::{
         service::{ServiceAccess, ServiceErrorControl, ServiceInfo, ServiceStartType, ServiceState},
         service_manager::{ServiceManager, ServiceManagerAccess},
@@ -154,7 +144,6 @@ pub fn install_service() -> Result<()> {
     let manager_access = ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE;
     let service_manager = ServiceManager::local_computer(None::<&str>, manager_access)?;
 
-    // First, try to uninstall existing service if it exists
     let service_access = ServiceAccess::QUERY_STATUS | ServiceAccess::STOP | ServiceAccess::DELETE;
     if let Ok(existing_service) = service_manager.open_service(SERVICE_NAME, service_access) {
         println!("Found existing service, removing it...");
@@ -163,7 +152,6 @@ pub fn install_service() -> Result<()> {
         if service_status.current_state != ServiceState::Stopped {
             println!("Stopping existing service...");
             existing_service.stop()?;
-            // Wait for service to stop
             std::thread::sleep(Duration::from_secs(2));
         }
 
@@ -190,6 +178,13 @@ pub fn install_service() -> Result<()> {
     let service = service_manager.create_service(&service_info, ServiceAccess::CHANGE_CONFIG)?;
     service.set_description("Windows Service for managing cash register equipment")?;
 
+    let status = Command::new("sc")
+        .args(["sdset", SERVICE_NAME, SERVICE_USER_CONTROL_SDDL])
+        .status()?;
+    if !status.success() {
+        anyhow::bail!("Failed to grant interactive users permission to start/stop the service");
+    }
+
     println!("Service installed successfully!");
     println!("Service name: {}", SERVICE_NAME);
     println!("You can start it with: sc start {}", SERVICE_NAME);
@@ -213,7 +208,6 @@ pub fn uninstall_service() -> Result<()> {
     if service_status.current_state != ServiceState::Stopped {
         println!("Stopping service...");
         service.stop()?;
-        // Wait for service to stop
         std::thread::sleep(Duration::from_secs(2));
     }
 

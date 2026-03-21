@@ -33,7 +33,6 @@ pub struct AuthState {
     pub config: Config,
 }
 
-// Extract user from JWT token
 pub async fn auth_middleware(
     State(auth_state): State<AuthState>,
     mut request: Request,
@@ -47,14 +46,11 @@ pub async fn auth_middleware(
 
     let user = authenticate_bearer(&auth_state, auth_header).await?;
 
-    // Add user to request extensions
     request.extensions_mut().insert(user);
 
     Ok(next.run(request).await)
 }
 
-// Extract user from JWT token or Basic credentials.
-// Used for command endpoints where integrations may prefer username/password.
 pub async fn auth_middleware_bearer_or_basic(
     State(auth_state): State<AuthState>,
     mut request: Request,
@@ -76,12 +72,10 @@ pub async fn auth_middleware_bearer_or_basic(
         ));
     };
 
-    // Check if user is active
     if !user.is_active {
         return Err(AppError::Authorization("User is not active".to_string()));
     }
 
-    // Add user to request extensions
     request.extensions_mut().insert(user);
 
     Ok(next.run(request).await)
@@ -147,7 +141,6 @@ async fn authenticate_basic(auth_state: &AuthState, auth_header: &str) -> Result
     Ok(user)
 }
 
-// Extension trait to get user from request
 pub trait RequestUserExt {
     fn user(&self) -> Option<&User>;
 }

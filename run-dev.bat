@@ -2,7 +2,7 @@
 echo Starting Open KKM Server in development mode...
 echo.
 echo Starting backend (Rust)...
-start "Backend" cmd /k "cargo run"
+start "Backend" cmd /k "cargo run --bin open-kkm-server"
 
 timeout /t 3
 

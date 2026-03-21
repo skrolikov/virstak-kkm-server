@@ -177,7 +177,6 @@ pub async fn update_device(
 
     db_devices::update_device(&state.db_pool, &device).await?;
     
-    // Remove old driver instance so a new one will be created with updated settings
     state.driver_manager.remove_driver(&id).await;
 
     Ok(Json(device.into()))
@@ -200,10 +199,8 @@ pub async fn delete_device(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
-    // Delete device from database
     db_devices::delete_device(&state.db_pool, &id).await?;
-    
-    // Remove driver instance to free the COM/USB port
+
     state.driver_manager.remove_driver(&id).await;
     
     Ok(Json(serde_json::json!({ "success": true })))
@@ -236,7 +233,6 @@ pub async fn get_device_status(
 
     let mut driver_guard = driver.lock().await;
     
-    // Connect if needed
     if !driver_guard.is_connected() {
         let conn_params = device.get_connection_params();
         driver_guard.connect(&conn_params).await

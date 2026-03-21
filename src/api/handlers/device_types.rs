@@ -69,7 +69,6 @@ pub async fn get_device_types() -> Result<Json<Vec<DeviceTypeInfo>>> {
 )]
 pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
     let protocols = vec![
-        // Fiscal register protocols
         DeviceProtocolInfo {
             value: "atol".to_string(),
             label: "Atol (Платформа 5)".to_string(),
@@ -147,7 +146,6 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
             category: "fiscal_register".to_string(),
             disabled: false,
         },
-        // Acquiring terminal protocols
         DeviceProtocolInfo {
             value: "GateTTK2".to_string(),
             label: "TTK2".to_string(),
@@ -204,7 +202,6 @@ pub async fn get_device_protocols() -> Result<Json<Vec<DeviceProtocolInfo>>> {
             category: "acquiring_terminal".to_string(),
             disabled: true,
         },
-        // Customer display protocols
         DeviceProtocolInfo {
             value: "generic_com_display".to_string(),
             label: "COM дисплей".to_string(),

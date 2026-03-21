@@ -39,14 +39,12 @@ impl CommandExecutor {
             command_type
         );
 
-        // Save command to database
         db_commands::create_command(&self.db_pool, &command).await?;
         tracing::info!(
             "Queue submit: command persisted in DB, command_id={}",
             command_id
         );
 
-        // Add to queue
         {
             let mut queue_mgr = self.queue_manager.lock().await;
             queue_mgr.enqueue_command(&device_id, command.clone());
@@ -61,7 +59,6 @@ impl CommandExecutor {
             );
         }
 
-        // Start queue processor if not already running
         self.start_queue_processor(device_id.clone()).await;
         tracing::info!(
             "Queue submit complete: command_id={}, device_id={}",
@@ -77,7 +74,6 @@ impl CommandExecutor {
         let driver_manager = self.driver_manager.clone();
         let db_pool = self.db_pool.clone();
 
-        // Check if already processing
         {
             let queue_mgr = queue_manager.lock().await;
             if queue_mgr.is_queue_processing(&device_id) {
@@ -91,7 +87,6 @@ impl CommandExecutor {
             }
         }
 
-        // Set processing flag
         {
             let mut queue_mgr = queue_manager.lock().await;
             queue_mgr.set_queue_processing(&device_id, true);
@@ -102,11 +97,9 @@ impl CommandExecutor {
             );
         }
 
-        // Spawn async task to process queue
         tracing::info!("Queue processor spawn: device_id={}", device_id);
         tokio::spawn(async move {
             loop {
-                // Get next command
                 let command = {
                     let mut queue_mgr = queue_manager.lock().await;
                     let next = queue_mgr.dequeue_command(&device_id);
@@ -141,7 +134,6 @@ impl CommandExecutor {
                             cmd.command_type
                         );
 
-                        // Update command status to Processing
                         cmd.set_status(CommandStatus::Processing);
                         cmd.started_at = Some(Utc::now());
                         if let Err(e) = db_commands::update_command(&db_pool, &cmd).await {
@@ -154,7 +146,6 @@ impl CommandExecutor {
                             tracing::info!("Command status updated to Processing: command_id={}", cmd.id);
                         }
 
-                        // Process command
                         let result = Self::process_command_static(
                             &driver_manager,
                             &db_pool,
@@ -162,7 +153,6 @@ impl CommandExecutor {
                         )
                         .await;
 
-                        // Update command with result
                         match result {
                             Ok(cmd_result) => {
                                 cmd.set_status(CommandStatus::Completed);
@@ -208,13 +198,11 @@ impl CommandExecutor {
                         }
                     }
                     None => {
-                        // Queue is empty, stop processing
                         break;
                     }
                 }
             }
 
-            // Clear processing flag
             let mut queue_mgr = queue_manager.lock().await;
             queue_mgr.set_queue_processing(&device_id, false);
             queue_mgr.set_current_command(&device_id, None);
@@ -240,7 +228,6 @@ impl CommandExecutor {
             command.command_type
         );
 
-        // Get device from database
         let device = crate::db::devices::get_device_by_id(db_pool, &command.device_id)
             .await?
             .ok_or_else(|| AppError::NotFound("Device not found".to_string()))?;
@@ -251,7 +238,6 @@ impl CommandExecutor {
             device.protocol
         );
 
-        // Create operation log
         let operation_type = match command.command_type.as_str() {
             "print_receipt" => OperationType::PrintReceipt,
             "open_shift" => OperationType::OpenShift,
@@ -275,8 +261,6 @@ impl CommandExecutor {
             operation.id
         );
 
-        // Get the shared driver instance for this device
-        // This ensures only one connection to the physical device at a time
         let protocol = device.get_protocol();
         tracing::info!(
             "Command execution: requesting driver, command_id={}, device_id={}, protocol={:?}",
@@ -293,10 +277,8 @@ impl CommandExecutor {
             device.id
         );
 
-        // Execute command
         let mut driver_guard = driver.lock().await;
 
-        // Connect if not connected
         if !driver_guard.is_connected() {
             let conn_params = device.get_connection_params();
             tracing::info!(
@@ -320,7 +302,6 @@ impl CommandExecutor {
             );
         }
 
-        // Execute command
         tracing::info!(
             "Command execution: execute_command call, command_id={}, type={}",
             command.id,
@@ -332,7 +313,6 @@ impl CommandExecutor {
 
         let execution_time = start_time.elapsed().as_millis() as i64;
 
-        // Update operation with result
         operation.status = serde_json::to_string(&OperationStatus::Success).unwrap();
         operation.response_data = Some(serde_json::to_string(&result.data).unwrap_or_default());
         operation.execution_time_ms = Some(execution_time);

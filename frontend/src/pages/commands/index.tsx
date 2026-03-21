@@ -29,7 +29,7 @@ export default function CommandsPage() {
 		}
 		catch (error) {
 			console.error("Error loading command history:", error);
-			message.error(t("commands.error.load", "Ошибка загрузки истории команд"));
+			message.error(t("commands.error.load"));
 		}
 		finally {
 			setHistoryLoading(false);
@@ -59,7 +59,7 @@ export default function CommandsPage() {
 		};
 	}, []);
 
-	const renderOrUndefined = (value?: string | null) => value || t("commands.not_defined", "Не определено");
+	const renderOrUndefined = (value?: string | null) => value || t("commands.not_defined");
 	const renderStatusTag = (status?: string) => {
 		const normalized = (status || "").toLowerCase();
 		let color = "default";
@@ -73,11 +73,11 @@ export default function CommandsPage() {
 		else if (normalized === "queued")
 			color = "warning";
 
-		return <Tag color={color}>{status || t("commands.not_defined", "Не определено")}</Tag>;
+		return <Tag color={color}>{status || t("commands.not_defined")}</Tag>;
 	};
 	const renderCommandLabel = (command?: string) => {
 		if (!command)
-			return t("commands.not_defined", "Не определено");
+			return t("commands.not_defined");
 
 		const commandLabels: Record<string, string> = {
 			print_receipt: "Печать чека",
@@ -94,37 +94,37 @@ export default function CommandsPage() {
 
 	const historyColumns = useMemo(() => [
 		{
-			title: t("commands.table.code", "Код"),
+			title: t("commands.table.code"),
 			dataIndex: "code",
 			key: "code",
 			render: (value?: string) => renderOrUndefined(value),
 		},
 		{
-			title: t("commands.table.date", "Дата"),
+			title: t("commands.table.date"),
 			dataIndex: "date",
 			key: "date",
-			render: (value: string) => value ? dayjs(value).format("DD.MM.YYYY HH:mm:ss") : t("commands.not_defined", "Не определено"),
+			render: (value: string) => value ? dayjs(value).format("DD.MM.YYYY HH:mm:ss") : t("commands.not_defined"),
 		},
 		{
-			title: t("commands.table.type", "Тип"),
+			title: t("commands.table.type"),
 			dataIndex: "device_type",
 			key: "device_type",
 			render: (value?: string) => renderOrUndefined(value),
 		},
 		{
-			title: t("commands.table.model", "Модель"),
+			title: t("commands.table.model"),
 			dataIndex: "model",
 			key: "model",
 			render: (value?: string) => renderOrUndefined(value),
 		},
 		{
-			title: t("commands.table.serial_number", "Заводской №"),
+			title: t("commands.table.serial_number"),
 			dataIndex: "serial_number",
 			key: "serial_number",
 			render: (value?: string) => renderOrUndefined(value),
 		},
 		{
-			title: t("commands.table.command", "Команда"),
+			title: t("commands.table.command"),
 			dataIndex: "command",
 			key: "command",
 			render: (value?: string) => renderCommandLabel(value),
@@ -162,7 +162,7 @@ export default function CommandsPage() {
 			</div>
 
 			<Modal
-				title={t("commands.details.title", "Детали команды")}
+				title={t("commands.details.title")}
 				open={historyDetailsVisible}
 				onCancel={() => {
 					setHistoryDetailsVisible(false);
@@ -180,30 +180,30 @@ export default function CommandsPage() {
 				{selectedHistoryItem && (
 					<Space direction="vertical" size="middle" className="w-full">
 						<Typography.Text strong>
-							{t("commands.details.result", "Результат выполнения")}
+							{t("commands.details.result")}
 							:
 							{" "}
 							{renderStatusTag(selectedHistoryItem.status)}
 						</Typography.Text>
 
 						<div>
-							<Typography.Text strong>{t("commands.details.request", "Запрос")}</Typography.Text>
+							<Typography.Text strong>{t("commands.details.request")}</Typography.Text>
 							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.request ?? t("commands.not_defined", "Не определено"), null, 2)}
+								{JSON.stringify(selectedHistoryItem.request ?? t("commands.not_defined"), null, 2)}
 							</pre>
 						</div>
 
 						<div>
-							<Typography.Text strong>{t("commands.details.response", "Ответ")}</Typography.Text>
+							<Typography.Text strong>{t("commands.details.response")}</Typography.Text>
 							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.response ?? t("commands.not_defined", "Не определено"), null, 2)}
+								{JSON.stringify(selectedHistoryItem.response ?? t("commands.not_defined"), null, 2)}
 							</pre>
 						</div>
 
 						<div>
-							<Typography.Text strong>{t("commands.details.execution_result", "Результат выполнения")}</Typography.Text>
+							<Typography.Text strong>{t("commands.details.execution_result")}</Typography.Text>
 							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.execution_result ?? t("commands.not_defined", "Не определено"), null, 2)}
+								{JSON.stringify(selectedHistoryItem.execution_result ?? t("commands.not_defined"), null, 2)}
 							</pre>
 						</div>
 					</Space>

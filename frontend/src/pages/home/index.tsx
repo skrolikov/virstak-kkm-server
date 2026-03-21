@@ -46,17 +46,13 @@ export default function Home() {
 			<Row gutter={[16, 16]}>
 				<Col xs={24} sm={12} lg={8}>
 					<Card>
-						<Statistic
-							title={t("home.stats.totalDevices", "Total Devices")}
-							value={stats?.total_devices ?? 0}
-							prefix={<DesktopOutlined />}
-						/>
+						<Statistic title={t("home.stats.totalDevices")} value={stats?.total_devices ?? 0} prefix={<DesktopOutlined />} />
 					</Card>
 				</Col>
 				<Col xs={24} sm={12} lg={8}>
 					<Card>
 						<Statistic
-							title={t("home.stats.online", "Online")}
+							title={t("home.stats.online")}
 							value={stats?.online_devices ?? 0}
 							prefix={<WifiOutlined />}
 							valueStyle={{ color: "#52c41a" }}
@@ -66,7 +62,7 @@ export default function Home() {
 				<Col xs={24} sm={12} lg={8}>
 					<Card>
 						<Statistic
-							title={t("home.stats.offline", "Offline")}
+							title={t("home.stats.offline")}
 							value={stats?.offline_devices ?? 0}
 							prefix={<DisconnectOutlined />}
 							valueStyle={{ color: "#ff4d4f" }}
@@ -75,31 +71,28 @@ export default function Home() {
 				</Col>
 			</Row>
 
-			<Card className="mt-6" title={t("home.welcome.title", "Welcome to Open KKM Server")}>
-				<p>{t("home.welcome.description", "Cash equipment management system")}</p>
+			<Card className="mt-6" title={t("home.welcome.title")}>
+				<p>{t("home.welcome.description")}</p>
 				<ul className="mt-4">
 					<li>
 						✅
 						{" "}
-						{t(
-							"home.welcome.features.atol",
-							"Atol and Shtrih-M fiscal register support",
-						)}
+						{t("home.welcome.features.drivers")}
 					</li>
 					<li>
 						✅
 						{" "}
-						{t("home.welcome.features.api", "RESTful API for integration")}
+						{t("home.welcome.features.api")}
 					</li>
 					<li>
 						✅
 						{" "}
-						{t("home.welcome.features.queue", "Command queues for each device")}
+						{t("home.welcome.features.queue")}
 					</li>
 					<li>
 						✅
 						{" "}
-						{t("home.welcome.features.history", "Complete operation history")}
+						{t("home.welcome.features.service")}
 					</li>
 				</ul>
 			</Card>

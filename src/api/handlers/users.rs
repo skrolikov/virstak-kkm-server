@@ -149,7 +149,6 @@ pub async fn create_user(
 
     db_users::create_user(&state.db_pool, &user).await?;
 
-    // Set user devices if provided
     let device_ids = if let Some(ref device_ids) = payload.device_ids {
         db_users::set_user_devices(&state.db_pool, &user.id, device_ids).await?;
         device_ids.clone()
@@ -208,7 +207,6 @@ pub async fn update_user(
 
     db_users::update_user(&state.db_pool, &user).await?;
 
-    // Update user devices if provided
     if let Some(ref device_ids) = payload.device_ids {
         db_users::set_user_devices(&state.db_pool, &user.id, device_ids).await?;
     }

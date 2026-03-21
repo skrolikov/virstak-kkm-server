@@ -81,6 +81,16 @@ if not exist "target\release\open-kkm-server.exe" (
     pause
     exit /b 1
 )
+if not exist "target\release\open-kkm-server-tray.exe" (
+    echo Error: Backend build failed - target\release\open-kkm-server-tray.exe not found
+    pause
+    exit /b 1
+)
+if not exist "installer\icon.ico" (
+    echo Error: Icon file not found - installer\icon.ico missing
+    pause
+    exit /b 1
+)
 if not exist "data\data.db" (
     echo Error: Database file not found - data\data.db missing
     pause

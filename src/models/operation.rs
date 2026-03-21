@@ -54,7 +54,6 @@ impl Operation {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum OperationType {
-    // Fiscal operations
     PrintReceipt,
     OpenShift,
     CloseShift,
@@ -63,12 +62,10 @@ pub enum OperationType {
     CashIn,
     CashOut,
 
-    // Acquiring operations
     Payment,
     Refund,
     Cancellation,
 
-    // Service operations
     DeviceStatus,
     TestConnection,
     Reboot,

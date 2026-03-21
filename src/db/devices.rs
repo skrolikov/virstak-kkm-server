@@ -105,7 +105,6 @@ pub async fn update_device_serial_number(pool: &DbPool, id: &str, serial_number:
 }
 
 pub async fn delete_device(pool: &DbPool, id: &str) -> Result<()> {
-    // Also delete related commands and operations
     sqlx::query("DELETE FROM operations WHERE device_id = ?")
         .bind(id)
         .execute(pool)

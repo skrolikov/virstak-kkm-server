@@ -24,7 +24,7 @@ export default function SettingsPage() {
 			});
 		}
 		catch (error: any) {
-			message.error(t("settings.error.load", "Error loading settings"));
+			message.error(t("settings.error.load"));
 		}
 	};
 
@@ -32,10 +32,10 @@ export default function SettingsPage() {
 		setLoading(true);
 		try {
 			await updateSettings(values);
-			message.success(t("settings.success.saved", "Settings saved"));
+			message.success(t("settings.success.saved"));
 		}
 		catch (error: any) {
-			message.error(t("settings.error.save", "Error saving settings"));
+			message.error(t("settings.error.save"));
 		}
 		finally {
 			setLoading(false);
@@ -53,24 +53,24 @@ export default function SettingsPage() {
 				>
 					<Form.Item
 						name="host"
-						label={t("settings.fields.host", "Server IP address")}
-						rules={[{ required: true, message: t("settings.validation.host", "Enter IP address") }]}
+						label={t("settings.fields.host")}
+						rules={[{ required: true, message: t("settings.validation.host") }]}
 					>
 						<Input placeholder="127.0.0.1" />
 					</Form.Item>
 
 					<Form.Item
 						name="port"
-						label={t("settings.fields.port", "Server port")}
-						rules={[{ required: true, message: t("settings.validation.port", "Enter port") }]}
+						label={t("settings.fields.port")}
+						rules={[{ required: true, message: t("settings.validation.port") }]}
 					>
 						<InputNumber min={1} max={65535} placeholder="8080" className="w-full" />
 					</Form.Item>
 
 					<Form.Item
 						name="command_timeout"
-						label={t("settings.fields.command_timeout", "Command timeout (seconds)")}
-						rules={[{ required: true, message: t("settings.validation.timeout", "Enter timeout") }]}
+						label={t("settings.fields.command_timeout")}
+						rules={[{ required: true, message: t("settings.validation.timeout") }]}
 					>
 						<InputNumber min={1} max={300} placeholder="30" className="w-full" />
 					</Form.Item>
@@ -78,10 +78,10 @@ export default function SettingsPage() {
 					<Form.Item>
 						<Space>
 							<Button type="primary" htmlType="submit" loading={loading}>
-								{t("settings.save", "Save")}
+								{t("settings.save")}
 							</Button>
 							<Button onClick={() => form.resetFields()}>
-								{t("common.cancel", "Cancel")}
+								{t("common.cancel")}
 							</Button>
 						</Space>
 					</Form.Item>

@@ -32,7 +32,6 @@ impl Default for ConnectionParams {
 /// Параметры подключения к фискальному регистратору Atol
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct AtolConnectionParams {
-    // Connection settings
     /// Модель устройства ("Автоматически" или конкретная модель)
     #[schema(example = "Автоматически")]
     pub model: String,
@@ -57,7 +56,6 @@ pub struct AtolConnectionParams {
     #[schema(example = "Автоматически")]
     pub ofd_channel: String,
 
-    // Timeouts and passwords
     /// Таймаут команды (мс)
     #[schema(example = 30000)]
     pub command_timeout_ms: u32,
@@ -71,7 +69,6 @@ pub struct AtolConnectionParams {
     #[schema(example = 30)]
     pub admin_password: u32,
 
-    // Print settings
     /// Печатать QR код
     #[schema(example = true)]
     pub print_qr_code: bool,
@@ -82,7 +79,6 @@ pub struct AtolConnectionParams {
     #[schema(example = "Не заменять")]
     pub replace_sig_calc_object: String,
 
-    // Acquiring settings
     /// Использовать эквайринг
     #[schema(example = "Не использовать")]
     pub use_acquiring: String,
@@ -94,7 +90,6 @@ pub struct AtolConnectionParams {
     #[serde(alias = "end_of_day_on_shift_close")]
     pub print_close_shift_report: bool,
 
-    // Additional settings
     /// Печать чека на ленте
     #[schema(example = "Не печатать")]
     pub print_receipt_on_tape: String,
@@ -108,14 +103,12 @@ pub struct AtolConnectionParams {
     #[schema(example = false)]
     pub reset_error_on_shift_open_close: bool,
 
-    // Emulation and routing
     /// Фискальный/нефискальный чек
     #[schema(example = "Автоматически")]
     pub fiscal_non_fiscal_receipt: String,
     /// Маршрутизация команд
     pub command_routing: Option<String>,
 
-    // Other
     /// Название устройства
     pub device_name: Option<String>,
     /// Пароль устройства
@@ -125,7 +118,6 @@ pub struct AtolConnectionParams {
     pub dont_read_qr_code: bool,
 }
 
-// Atol string option values (aligned with frontend enums)
 pub const ATOL_MODEL_AUTO: &str = "auto";
 pub const ATOL_USB_PORT_AUTO: &str = "auto";
 pub const ATOL_OFD_CHANNEL_AUTO: &str = "auto";

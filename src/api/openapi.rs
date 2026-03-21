@@ -5,31 +5,20 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 #[derive(OpenApi)]
 #[openapi(
     paths(
-        // Auth
         crate::api::handlers::auth::login,
         crate::api::handlers::auth::refresh_token,
         crate::api::handlers::auth::current_user,
-        
-        // Dashboard
         crate::api::handlers::dashboard::get_dashboard_stats,
-        
-        // Users
         crate::api::handlers::users::list_users,
         crate::api::handlers::users::get_user,
         crate::api::handlers::users::create_user,
         crate::api::handlers::users::update_user,
         crate::api::handlers::users::delete_user,
-        
-        // Settings
         crate::api::handlers::settings::get_settings,
         crate::api::handlers::settings::update_settings,
-        
-        // Commands
         crate::api::handlers::commands::list_commands_v1,
         crate::api::handlers::commands::submit_command_v1,
         crate::api::handlers::commands::get_command_v1,
-        
-        // Devices
         crate::api::handlers::devices::list_devices,
         crate::api::handlers::devices::get_device,
         crate::api::handlers::devices::create_device,
@@ -42,29 +31,19 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
     ),
     components(
         schemas(
-            // Auth & User models
             crate::models::LoginRequest,
             crate::models::LoginResponse,
-            // Device types
             crate::api::handlers::device_types::DeviceTypeInfo,
             crate::api::handlers::device_types::DeviceProtocolInfo,
             crate::models::RefreshTokenRequest,
             crate::models::RefreshTokenResponse,
             crate::models::UserInfo,
             crate::models::UserRole,
-            
-            // Dashboard
             crate::api::handlers::dashboard::DashboardStats,
-            
-            // Users
             crate::api::handlers::users::CreateUserRequest,
             crate::api::handlers::users::UpdateUserRequest,
             crate::api::handlers::users::UserResponse,
-            
-            // Settings
             crate::api::handlers::settings::UpdateSettingsRequest,
-            
-            // Commands
             crate::api::handlers::commands::ListCommandsQuery,
             crate::api::handlers::commands::ListCommandsResponse,
             crate::api::handlers::commands::CommandHistoryResponse,
@@ -73,8 +52,6 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
             crate::api::handlers::commands::CommandStatusResponse,
             crate::models::CommandResult,
             crate::models::CommandStatus,
-            
-            // Devices
             crate::api::handlers::devices::CreateDeviceRequest,
             crate::api::handlers::devices::DeviceResponse,
             crate::models::DeviceType,
@@ -120,7 +97,6 @@ struct SecurityAddon;
 
 impl utoipa::Modify for SecurityAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
-        // Ensure components exists
         if openapi.components.is_none() {
             openapi.components = Some(Default::default());
         }

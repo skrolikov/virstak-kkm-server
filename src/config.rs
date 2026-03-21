@@ -47,13 +47,10 @@ fn default_jwt_expiration() -> u64 {
 
 impl Default for Config {
     fn default() -> Self {
-        // Default database path in ProgramData (for services) or APPDATA (for user mode)
         let db_url = if let Ok(program_data) = env::var("ProgramData") {
-            // Use ProgramData for Windows services
             let db_path = PathBuf::from(program_data).join("OpenKKMServer").join("data.db");
             format!("sqlite://{}", db_path.to_string_lossy())
         } else if let Ok(appdata) = env::var("APPDATA") {
-            // Fallback to APPDATA for user mode
             let db_path = PathBuf::from(appdata).join("OpenKKMServer").join("data.db");
             format!("sqlite://{}", db_path.to_string_lossy())
         } else {
@@ -82,13 +79,10 @@ impl Default for Config {
 
 impl Config {
     pub fn load() -> Result<Self> {
-        // Load .env file if exists
         let _ = dotenv::dotenv();
 
-        // Try to load from file, check multiple locations
         let mut config = None;
 
-        // Try ProgramData directory first (for services)
         if let Ok(program_data) = env::var("ProgramData") {
             let settings_path = PathBuf::from(program_data).join("OpenKKMServer").join("settings.json");
             if let Ok(contents) = fs::read_to_string(settings_path) {
@@ -96,7 +90,6 @@ impl Config {
             }
         }
 
-        // Try APPDATA directory (for user mode)
         if config.is_none() {
             if let Ok(appdata) = env::var("APPDATA") {
                 let settings_path = PathBuf::from(appdata).join("OpenKKMServer").join("settings.json");
@@ -106,14 +99,12 @@ impl Config {
             }
         }
 
-        // Try current directory (for portable/development version)
         if config.is_none() {
             if let Ok(contents) = fs::read_to_string("settings.json") {
                 config = Some(serde_json::from_str(&contents)?);
             }
         }
 
-        // Try config directory (for development)
         if config.is_none() {
             if let Ok(contents) = fs::read_to_string("config/settings.json") {
                 config = Some(serde_json::from_str(&contents)?);
@@ -129,7 +120,6 @@ impl Config {
             }
         };
 
-        // Override with environment variables if set
         if let Ok(host) = env::var("SERVER_HOST") {
             config.server.host = host;
         }
@@ -158,7 +148,6 @@ impl Config {
     pub fn save(&self) -> Result<()> {
         let contents = serde_json::to_string_pretty(self)?;
 
-        // Try to save to ProgramData directory first (for services)
         if let Ok(program_data) = env::var("ProgramData") {
             let config_dir = PathBuf::from(program_data).join("OpenKKMServer");
             fs::create_dir_all(&config_dir)?;
@@ -168,7 +157,6 @@ impl Config {
             }
         }
 
-        // Fallback to APPDATA directory (for user mode)
         if let Ok(appdata) = env::var("APPDATA") {
             let config_dir = PathBuf::from(appdata).join("OpenKKMServer");
             fs::create_dir_all(&config_dir)?;
@@ -178,12 +166,10 @@ impl Config {
             }
         }
 
-        // Fallback to current directory (for portable/development version)
         if fs::write("settings.json", &contents).is_ok() {
             return Ok(());
         }
 
-        // Fallback to config directory (for development)
         fs::create_dir_all("config")?;
         fs::write("config/settings.json", contents)?;
         Ok(())
