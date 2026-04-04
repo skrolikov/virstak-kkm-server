@@ -7,6 +7,9 @@
 /* 引入 tailwindcss 样式 */
 @import './tailwind.css';
 
+@import './shared/index.less';
+@import './commands/index.less';
+
 /* 动画 */
 @import './animation.css';
 
