@@ -1,10 +1,12 @@
 import type { CommandHistoryItem } from "#src/api/home";
 import { fetchCommandHistory } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
-import { App as AntdApp, Modal, Space, Table, Tag, Typography } from "antd";
+import { App as AntdApp, Table } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { CommandHistoryDetailsModal } from "./command-history-details-modal";
 
 export default function CommandsPage() {
 	const { message } = AntdApp.useApp();
@@ -60,21 +62,6 @@ export default function CommandsPage() {
 	}, []);
 
 	const renderOrUndefined = (value?: string | null) => value || t("commands.not_defined");
-	const renderStatusTag = (status?: string) => {
-		const normalized = (status || "").toLowerCase();
-		let color = "default";
-
-		if (normalized === "completed")
-			color = "success";
-		else if (normalized === "failed")
-			color = "error";
-		else if (normalized === "processing")
-			color = "processing";
-		else if (normalized === "queued")
-			color = "warning";
-
-		return <Tag color={color}>{status || t("commands.not_defined")}</Tag>;
-	};
 	const renderCommandLabel = (command?: string) => {
 		if (!command)
 			return t("commands.not_defined");
@@ -131,21 +118,26 @@ export default function CommandsPage() {
 		},
 	], [t]);
 
+	const closeHistoryDetails = () => {
+		setHistoryDetailsVisible(false);
+		setSelectedHistoryItem(null);
+	};
+
 	return (
-		<BasicContent className="h-full flex flex-col overflow-hidden">
-			<div ref={tableContainerRef} className="flex-1 min-h-0 h-full overflow-hidden">
+		<BasicContent className="commands-page">
+			<div ref={tableContainerRef} className="commands-page__table-container">
 				<Table
+					className="commands-page__table"
 					columns={historyColumns}
 					dataSource={commandHistory}
 					loading={historyLoading}
-					style={{ height: "100%" }}
 					rowKey="id"
 					onRow={record => ({
 						onClick: () => {
 							setSelectedHistoryItem(record);
 							setHistoryDetailsVisible(true);
 						},
-						style: { cursor: "pointer" },
+						className: "commands-page__table-row",
 					})}
 					scroll={{ y: "var(--commands-table-scroll-y, 320px)" }}
 					pagination={{
@@ -161,54 +153,11 @@ export default function CommandsPage() {
 				/>
 			</div>
 
-			<Modal
-				title={t("commands.details.title")}
+			<CommandHistoryDetailsModal
 				open={historyDetailsVisible}
-				onCancel={() => {
-					setHistoryDetailsVisible(false);
-					setSelectedHistoryItem(null);
-				}}
-				footer={null}
-				width={900}
-				styles={{
-					body: {
-						maxHeight: "70vh",
-						overflowY: "auto",
-					},
-				}}
-			>
-				{selectedHistoryItem && (
-					<Space direction="vertical" size="middle" className="w-full">
-						<Typography.Text strong>
-							{t("commands.details.result")}
-							:
-							{" "}
-							{renderStatusTag(selectedHistoryItem.status)}
-						</Typography.Text>
-
-						<div>
-							<Typography.Text strong>{t("commands.details.request")}</Typography.Text>
-							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.request ?? t("commands.not_defined"), null, 2)}
-							</pre>
-						</div>
-
-						<div>
-							<Typography.Text strong>{t("commands.details.response")}</Typography.Text>
-							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.response ?? t("commands.not_defined"), null, 2)}
-							</pre>
-						</div>
-
-						<div>
-							<Typography.Text strong>{t("commands.details.execution_result")}</Typography.Text>
-							<pre className="mt-2 bg-gray-50 p-3 rounded overflow-auto text-xs">
-								{JSON.stringify(selectedHistoryItem.execution_result ?? t("commands.not_defined"), null, 2)}
-							</pre>
-						</div>
-					</Space>
-				)}
-			</Modal>
+				item={selectedHistoryItem}
+				onClose={closeHistoryDetails}
+			/>
 		</BasicContent>
 	);
 }
