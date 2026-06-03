@@ -109,10 +109,18 @@ export default function AtolDeviceForm({ form, device }: AtolDeviceFormProps) {
 
 					{connectionType === ConnectionTypeOption.Network && (
 						<>
-							<Form.Item name="ip_address" label="IP адрес/имя хоста">
+							<Form.Item
+								name="ip_address"
+								label="IP адрес/имя хоста"
+								rules={[{ required: true, message: "Укажите IP адрес или имя хоста" }]}
+							>
 								<Input placeholder="192.168.1.100" />
 							</Form.Item>
-							<Form.Item name="ip_port" label="Порт">
+							<Form.Item
+								name="ip_port"
+								label="Порт"
+								rules={[{ required: true, message: "Укажите TCP порт" }]}
+							>
 								<InputNumber min={1} max={65535} placeholder="5555" className="w-full" />
 							</Form.Item>
 						</>

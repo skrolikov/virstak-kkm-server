@@ -25,6 +25,7 @@ function getAtolDefaults() {
 	return {
 		model: AtolModel.Auto,
 		connection_type: "usb",
+		ip_port: 5555,
 		usb_port: UsbPortOption.Auto,
 		ofd_channel: OfdChannelOption.Auto,
 		print_receipt_on_tape: PrintReceiptMode.FromCommandOrPrint,
