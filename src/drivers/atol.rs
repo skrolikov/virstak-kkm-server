@@ -573,6 +573,9 @@ impl DeviceDriver for AtolDriver {
                 .map_err(|e| DriverError::ConnectionError(format!("Failed to set OFD channel: {}", e)))?;
         }
 
+        fptr.apply_single_settings()
+            .map_err(|e| DriverError::ConnectionError(format!("Failed to apply settings: {}", e)))?;
+
         fptr.open()
             .map_err(|e| DriverError::ConnectionError(format!("Failed to open connection: {}", e)))?;
 

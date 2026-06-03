@@ -138,6 +138,7 @@ type OpenFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type CloseFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type IsOpenedFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type SetSingleSettingFn = unsafe extern "C" fn(*mut std::ffi::c_void, *const u16, *const u16);
+type ApplySingleSettingsFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type SetParamIntFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32, u32);
 type SetParamDoubleFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32, f64);
 type SetParamStrFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32, *const u16);
@@ -164,6 +165,7 @@ pub struct Fptr10Library {
     close: Symbol<'static, CloseFn>,
     is_opened: Symbol<'static, IsOpenedFn>,
     set_single_setting: Symbol<'static, SetSingleSettingFn>,
+    apply_single_settings: Symbol<'static, ApplySingleSettingsFn>,
     set_param_int: Symbol<'static, SetParamIntFn>,
     set_param_double: Symbol<'static, SetParamDoubleFn>,
     set_param_str: Symbol<'static, SetParamStrFn>,
@@ -233,7 +235,13 @@ impl Fptr10Library {
                 .get(b"libfptr_set_single_setting\0")
                 .map_err(|e| format!("Failed to load libfptr_set_single_setting: {}", e))?
         };
-        
+
+        let apply_single_settings: Symbol<ApplySingleSettingsFn> = unsafe {
+            library_arc
+                .get(b"libfptr_apply_single_settings\0")
+                .map_err(|e| format!("Failed to load libfptr_apply_single_settings: {}", e))?
+        };
+
         let set_param_int: Symbol<SetParamIntFn> = unsafe {
             library_arc
                 .get(b"libfptr_set_param_int\0")
@@ -330,6 +338,7 @@ impl Fptr10Library {
         let close: Symbol<'static, CloseFn> = unsafe { std::mem::transmute(close) };
         let is_opened: Symbol<'static, IsOpenedFn> = unsafe { std::mem::transmute(is_opened) };
         let set_single_setting: Symbol<'static, SetSingleSettingFn> = unsafe { std::mem::transmute(set_single_setting) };
+        let apply_single_settings: Symbol<'static, ApplySingleSettingsFn> = unsafe { std::mem::transmute(apply_single_settings) };
         let set_param_int: Symbol<'static, SetParamIntFn> = unsafe { std::mem::transmute(set_param_int) };
         let set_param_double: Symbol<'static, SetParamDoubleFn> = unsafe { std::mem::transmute(set_param_double) };
         let set_param_str: Symbol<'static, SetParamStrFn> = unsafe { std::mem::transmute(set_param_str) };
@@ -362,6 +371,7 @@ impl Fptr10Library {
             close,
             is_opened,
             set_single_setting,
+            apply_single_settings,
             set_param_int,
             set_param_double,
             set_param_str,
@@ -439,10 +449,18 @@ impl Fptr10Library {
         unsafe {
             (self.set_single_setting)(self.handle, key_wide.as_ptr(), value_wide.as_ptr());
         }
-        
+
         self.check_error()
     }
-    
+
+    pub fn apply_single_settings(&self) -> Result<(), String> {
+        let result = unsafe { (self.apply_single_settings)(self.handle) };
+        if result != LIBFPTR_OK {
+            self.check_error()?;
+        }
+        Ok(())
+    }
+
     /// Set integer parameter
     pub fn set_param_int(&self, param: i32, value: u32) -> Result<(), String> {
         unsafe {
