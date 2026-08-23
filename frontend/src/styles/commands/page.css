@@ -1,0 +1,17 @@
+@layer components {
+	.commands-page {
+		@apply h-full flex flex-col overflow-hidden;
+	}
+
+	.commands-page__table-container {
+		@apply flex-1 min-h-0 h-full overflow-hidden;
+	}
+
+	.commands-page__table {
+		@apply h-full;
+	}
+
+	.commands-page__table-row {
+		@apply cursor-pointer;
+	}
+}

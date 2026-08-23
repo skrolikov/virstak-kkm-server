@@ -1,10 +1,13 @@
 import type { Device, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
+import type { ProColumns } from "@ant-design/pro-components";
+
 import { deleteDevice, fetchDeviceProtocols, fetchDevices, fetchDeviceTypes } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
+import { BasicTable } from "#src/components/basic-table";
 import DeviceFormModal from "#src/components/devices/DeviceFormModal";
 
 import { CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
+import { Button, message, Popconfirm, Space, Tag, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -58,7 +61,7 @@ export default function DevicesPage() {
 			message.success(t("devices.success.deleted"));
 			loadDevices();
 		}
-		catch (error) {
+		catch {
 			message.error(t("devices.error.delete"));
 		}
 	};
@@ -87,26 +90,26 @@ export default function DevicesPage() {
 			await navigator.clipboard.writeText(code);
 			message.success(t("devices.success.code_copied"));
 		}
-		catch (error) {
+		catch {
 			message.error(t("devices.error.copy_code"));
 		}
 	};
 
-	const columns = [
+	const columns: ProColumns<Device>[] = [
 		{
 			title: t("devices.table.code"),
 			dataIndex: "name",
 			key: "name",
 			width: 180,
-			render: (name: string) => (
+			render: (_, record) => (
 				<Space size={6}>
-					<strong>{name}</strong>
+					<strong>{record.name}</strong>
 					<Tooltip title={t("common.copy")}>
 						<Button
 							type="text"
 							size="small"
 							icon={<CopyOutlined />}
-							onClick={() => handleCopyCode(name)}
+							onClick={() => handleCopyCode(record.name)}
 						/>
 					</Tooltip>
 				</Space>
@@ -121,9 +124,9 @@ export default function DevicesPage() {
 				value: type.value,
 			})),
 			onFilter: (value: any, record: Device) => record.device_type === value,
-			render: (type: string) => {
-				const typeInfo = deviceTypes.find(t => t.value === type);
-				return typeInfo ? typeInfo.label : type;
+			render: (_, record) => {
+				const typeInfo = deviceTypes.find(type => type.value === record.device_type);
+				return typeInfo ? typeInfo.label : record.device_type;
 			},
 		},
 		{
@@ -135,31 +138,31 @@ export default function DevicesPage() {
 				value: protocol.value,
 			})),
 			onFilter: (value: any, record: Device) => record.protocol === value,
-			render: (protocol: string) => {
-				const protocolInfo = deviceProtocols.find(p => p.value === protocol);
-				return protocolInfo ? protocolInfo.label : protocol;
+			render: (_, record) => {
+				const protocolInfo = deviceProtocols.find(protocol => protocol.value === record.protocol);
+				return protocolInfo ? protocolInfo.label : record.protocol;
 			},
 		},
 		{
 			title: t("devices.table.serial_number"),
 			dataIndex: "serial_number",
 			key: "serial_number",
-			render: (num: string | null) => num || "-",
+			render: (_, record) => record.serial_number || "-",
 		},
 		{
 			title: t("devices.table.status"),
 			dataIndex: "is_active",
 			key: "is_active",
-			render: (is_active: boolean) => (
-				<Tag color={is_active ? "green" : "red"}>
-					{is_active ? t("devices.status.active") : t("devices.status.inactive")}
+			render: (_, record) => (
+				<Tag color={record.is_active ? "green" : "red"}>
+					{record.is_active ? t("devices.status.active") : t("devices.status.inactive")}
 				</Tag>
 			),
 		},
 		{
 			title: t("devices.table.actions"),
 			key: "actions",
-			render: (_: any, record: Device) => (
+			render: (_, record) => (
 				<Space>
 					<Button
 						icon={<EditOutlined />}
@@ -184,23 +187,27 @@ export default function DevicesPage() {
 	];
 
 	return (
-		<BasicContent>
-			<div className="flex justify-between items-center mb-6">
-				<div></div>
-				<Button
-					type="primary"
-					icon={<PlusOutlined />}
-					onClick={handleAdd}
-				>
-					{t("devices.add_device")}
-				</Button>
-			</div>
-
-			<Table
+		<BasicContent className="h-full">
+			<BasicTable<Device>
+				adaptive
 				columns={columns}
 				dataSource={devices}
 				loading={loading}
 				rowKey="id"
+				search={false}
+				options={{
+					reload: () => loadDevices(),
+				}}
+				toolBarRender={() => [
+					<Button
+						key="add-device"
+						type="primary"
+						icon={<PlusOutlined />}
+						onClick={handleAdd}
+					>
+						{t("devices.add_device")}
+					</Button>,
+				]}
 			/>
 
 			<DeviceFormModal

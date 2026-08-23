@@ -10,7 +10,7 @@ import { SearchOutlined } from "@ant-design/icons";
 import { useDebounceFn, useKeyPress, useLocalStorageState } from "ahooks";
 import { Divider, Empty, Input, Modal } from "antd";
 import { match } from "pinyin-pro";
-import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
+import { isValidElement, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -44,7 +44,7 @@ export function GlobalSearch() {
 	const navigate = useNavigate();
 	const [keyword, setKeyword] = useState("");
 	const [activeKey, setActiveKey] = useState("");
-	const [resultOptions, setResultOptions] = useState<MenuItemType[]>([]);
+	const [matchedOptions, setMatchedOptions] = useState<MenuItemType[]>([]);
 	const { t } = useTranslation();
 	const inputRef = useRef<InputRef>(null);
 	const listRef = useRef<HTMLUListElement>(null);
@@ -54,13 +54,20 @@ export function GlobalSearch() {
 
 	const searchMenuList = useMemo(() => transformMenuToFlatMenu(wholeMenus), [wholeMenus]);
 
+	const historyOptions = useMemo(() => {
+		const historyKeys = Array.isArray(searchHistory) ? searchHistory : [];
+		return searchMenuList.filter(item => historyKeys.includes(item.key));
+	}, [searchMenuList, searchHistory]);
+
+	const resultOptions = keyword.length ? matchedOptions : historyOptions;
+
 	function onClose() {
 		setOpen(false);
 	}
 
 	function handleClose() {
 		onClose();
-		setResultOptions([]);
+		setMatchedOptions([]);
 		setKeyword("");
 		setActiveKey("");
 	}
@@ -110,7 +117,7 @@ export function GlobalSearch() {
 	const { run: setSearch } = useDebounceFn((e) => {
 		const inputValue = e.target.value?.trim()?.toLocaleLowerCase();
 		if (!inputValue) {
-			setResultOptions([]);
+			setMatchedOptions([]);
 			setActiveKey("");
 			return;
 		}
@@ -129,7 +136,7 @@ export function GlobalSearch() {
 		});
 		const activeName = matchRoutes[0]?.key ?? "";
 		setActiveKey(activeName);
-		setResultOptions(matchRoutes);
+		setMatchedOptions(matchRoutes);
 	}, { wait: 100 });
 
 	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -177,12 +184,6 @@ export function GlobalSearch() {
 	useKeyPress("Enter", () => handleEnter());
 	useKeyPress("uparrow", handleUp);
 	useKeyPress("downarrow", handleDown);
-
-	useEffect(() => {
-		if (!keyword.length && Array.isArray(searchHistory)) {
-			setResultOptions(searchMenuList.filter(item => searchHistory?.includes(item.key)));
-		}
-	}, [keyword, searchHistory]);
 
 	return (
 		<>

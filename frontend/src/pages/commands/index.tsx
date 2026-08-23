@@ -1,9 +1,12 @@
 import type { CommandHistoryItem } from "#src/api/home";
+import type { ProColumns } from "@ant-design/pro-components";
+
 import { fetchCommandHistory } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
-import { App as AntdApp, Table } from "antd";
+import { BasicTable } from "#src/components/basic-table";
+import { App as AntdApp } from "antd";
 import dayjs from "dayjs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CommandHistoryDetailsModal } from "./command-history-details-modal";
@@ -17,7 +20,6 @@ export default function CommandsPage() {
 	const [historyPageSize, setHistoryPageSize] = useState(25);
 	const [historyDetailsVisible, setHistoryDetailsVisible] = useState(false);
 	const [selectedHistoryItem, setSelectedHistoryItem] = useState<CommandHistoryItem | null>(null);
-	const tableContainerRef = useRef<HTMLDivElement | null>(null);
 	const { t } = useTranslation();
 
 	const loadCommandHistory = async (page = historyPage, pageSize = historyPageSize) => {
@@ -42,25 +44,6 @@ export default function CommandsPage() {
 		loadCommandHistory(1, historyPageSize);
 	}, []);
 
-	useEffect(() => {
-		const container = tableContainerRef.current;
-		if (!container)
-			return;
-
-		const updateHeight = () => {
-			const scrollY = Math.max(container.clientHeight - 120, 200);
-			container.style.setProperty("--commands-table-scroll-y", `${scrollY}px`);
-		};
-
-		updateHeight();
-		const observer = new ResizeObserver(updateHeight);
-		observer.observe(container);
-
-		return () => {
-			observer.disconnect();
-		};
-	}, []);
-
 	const renderOrUndefined = (value?: string | null) => value || t("commands.not_defined");
 	const renderCommandLabel = (command?: string) => {
 		if (!command)
@@ -79,42 +62,42 @@ export default function CommandsPage() {
 		return commandLabels[command] || command;
 	};
 
-	const historyColumns = useMemo(() => [
+	const historyColumns = useMemo<ProColumns<CommandHistoryItem>[]>(() => [
 		{
 			title: t("commands.table.code"),
 			dataIndex: "code",
 			key: "code",
-			render: (value?: string) => renderOrUndefined(value),
+			render: (_, record) => renderOrUndefined(record.code),
 		},
 		{
 			title: t("commands.table.date"),
 			dataIndex: "date",
 			key: "date",
-			render: (value: string) => value ? dayjs(value).format("DD.MM.YYYY HH:mm:ss") : t("commands.not_defined"),
+			render: (_, record) => record.date ? dayjs(record.date).format("DD.MM.YYYY HH:mm:ss") : t("commands.not_defined"),
 		},
 		{
 			title: t("commands.table.type"),
 			dataIndex: "device_type",
 			key: "device_type",
-			render: (value?: string) => renderOrUndefined(value),
+			render: (_, record) => renderOrUndefined(record.device_type),
 		},
 		{
 			title: t("commands.table.model"),
 			dataIndex: "model",
 			key: "model",
-			render: (value?: string) => renderOrUndefined(value),
+			render: (_, record) => renderOrUndefined(record.model),
 		},
 		{
 			title: t("commands.table.serial_number"),
 			dataIndex: "serial_number",
 			key: "serial_number",
-			render: (value?: string) => renderOrUndefined(value),
+			render: (_, record) => renderOrUndefined(record.serial_number),
 		},
 		{
 			title: t("commands.table.command"),
 			dataIndex: "command",
 			key: "command",
-			render: (value?: string) => renderCommandLabel(value),
+			render: (_, record) => renderCommandLabel(record.command),
 		},
 	], [t]);
 
@@ -124,14 +107,19 @@ export default function CommandsPage() {
 	};
 
 	return (
-		<BasicContent className="commands-page">
-			<div ref={tableContainerRef} className="commands-page__table-container">
-				<Table
+		<BasicContent className="commands-page h-full">
+			<div className="commands-page__table-container h-full">
+				<BasicTable<CommandHistoryItem>
+					adaptive
 					className="commands-page__table"
 					columns={historyColumns}
 					dataSource={commandHistory}
 					loading={historyLoading}
 					rowKey="id"
+					search={false}
+					options={{
+						reload: () => loadCommandHistory(historyPage, historyPageSize),
+					}}
 					onRow={record => ({
 						onClick: () => {
 							setSelectedHistoryItem(record);
@@ -139,7 +127,6 @@ export default function CommandsPage() {
 						},
 						className: "commands-page__table-row",
 					})}
-					scroll={{ y: "var(--commands-table-scroll-y, 320px)" }}
 					pagination={{
 						current: historyPage,
 						pageSize: historyPageSize,

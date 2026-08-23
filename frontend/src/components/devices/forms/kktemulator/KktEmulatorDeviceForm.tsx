@@ -23,7 +23,7 @@ enum KktEmulatorTabKey {
 	Additional = "5",
 }
 
-export default function KktEmulatorDeviceForm({ form }: KktEmulatorDeviceFormProps) {
+export default function KktEmulatorDeviceForm(_props: KktEmulatorDeviceFormProps) {
 	const tabItems: TabsProps["items"] = [
 		{
 			key: KktEmulatorTabKey.Organization,

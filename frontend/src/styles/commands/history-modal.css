@@ -1,0 +1,29 @@
+@layer components {
+	.commands-history-modal__body {
+		@apply w-full;
+	}
+
+	.commands-history-modal__scroll {
+		@apply max-h-[calc(100vh-200px)] pr-2;
+	}
+
+	.commands-history-modal__scroll .simplebar-content {
+		@apply h-auto;
+	}
+
+	.commands-history-modal__stack {
+		@apply flex w-full;
+	}
+
+	.commands-history-modal__stack .ant-space-item {
+		@apply min-w-0;
+	}
+
+	.commands-history-modal__summary {
+		@apply block w-full;
+	}
+
+	.commands-history-modal__field {
+		@apply w-full min-w-0;
+	}
+}
