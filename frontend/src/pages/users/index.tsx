@@ -1,9 +1,12 @@
 import type { User } from "#src/api/home";
+import type { ProColumns } from "@ant-design/pro-components";
+
 import { deleteUser, fetchUsers } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
+import { BasicTable } from "#src/components/basic-table";
 import UserFormModal from "#src/components/users/UserFormModal";
 import { DeleteOutlined, DesktopOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, message, Popconfirm, Space, Table, Tag, Tooltip } from "antd";
+import { Button, message, Popconfirm, Space, Tag, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -64,7 +67,7 @@ export default function UsersPage() {
 		loadUsers();
 	};
 
-	const columns = [
+	const columns: ProColumns<User>[] = [
 		{
 			title: t("users.table.username"),
 			dataIndex: "username",
@@ -75,15 +78,15 @@ export default function UsersPage() {
 			title: t("users.table.email"),
 			dataIndex: "email",
 			key: "email",
-			render: (email: string | null) => email || "-",
+			render: (_, record) => record.email || "-",
 		},
 		{
 			title: t("users.table.role"),
 			dataIndex: "role",
 			key: "role",
-			render: (role: string) => (
-				<Tag color={role === "administrator" ? "blue" : "green"}>
-					{role === "administrator" ? t("users.roles.admin") : t("users.roles.operator")}
+			render: (_, record) => (
+				<Tag color={record.role === "administrator" ? "blue" : "green"}>
+					{record.role === "administrator" ? t("users.roles.admin") : t("users.roles.operator")}
 				</Tag>
 			),
 			filters: [
@@ -96,7 +99,9 @@ export default function UsersPage() {
 			title: t("users.table.devices"),
 			dataIndex: "device_ids",
 			key: "device_ids",
-			render: (deviceIds: string[], record: User) => {
+			render: (_, record) => {
+				const deviceIds = record.device_ids;
+
 				if (record.role === "administrator") {
 					return (
 						<Tooltip title={t("users.admin_all_devices")}>
@@ -126,9 +131,9 @@ export default function UsersPage() {
 			title: t("users.table.status"),
 			dataIndex: "is_active",
 			key: "is_active",
-			render: (is_active: boolean) => (
-				<Tag color={is_active ? "green" : "red"}>
-					{is_active ? t("users.status.active") : t("users.status.inactive")}
+			render: (_, record) => (
+				<Tag color={record.is_active ? "green" : "red"}>
+					{record.is_active ? t("users.status.active") : t("users.status.inactive")}
 				</Tag>
 			),
 			filters: [
@@ -140,7 +145,7 @@ export default function UsersPage() {
 		{
 			title: t("users.table.actions"),
 			key: "actions",
-			render: (_: any, record: User) => (
+			render: (_, record) => (
 				<Space>
 					<Button
 						icon={<EditOutlined />}
@@ -166,28 +171,35 @@ export default function UsersPage() {
 	];
 
 	return (
-		<BasicContent>
-			<div className="mb-6 flex items-center justify-between">
-				<div>
-					<h1 className="text-2xl font-bold">{t("users.title")}</h1>
-					<p className="text-gray-500 mt-1">
-						{t("users.description")}
-					</p>
-				</div>
-				<Button
-					type="primary"
-					icon={<PlusOutlined />}
-					onClick={handleAdd}
-				>
-					{t("users.add_user")}
-				</Button>
-			</div>
-
-			<Table
+		<BasicContent className="h-full">
+			<BasicTable<User>
+				adaptive
 				columns={columns}
 				dataSource={users}
 				loading={loading}
 				rowKey="id"
+				search={false}
+				options={{
+					reload: () => loadUsers(),
+				}}
+				headerTitle={(
+					<div>
+						<h1 className="text-2xl font-bold">{t("users.title")}</h1>
+						<p className="text-gray-500 mt-1 font-normal">
+							{t("users.description")}
+						</p>
+					</div>
+				)}
+				toolBarRender={() => [
+					<Button
+						key="add-user"
+						type="primary"
+						icon={<PlusOutlined />}
+						onClick={handleAdd}
+					>
+						{t("users.add_user")}
+					</Button>,
+				]}
 				pagination={{
 					pageSize: 10,
 					showSizeChanger: true,
