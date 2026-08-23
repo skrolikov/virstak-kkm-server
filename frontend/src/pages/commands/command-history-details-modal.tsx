@@ -1,4 +1,5 @@
 import type { CommandHistoryItem } from "#src/api/home";
+import { Scrollbar } from "#src/components/scrollbar";
 import { Modal, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
@@ -36,38 +37,41 @@ export function CommandHistoryDetailsModal(props: CommandHistoryDetailsModalProp
 			onCancel={onClose}
 			footer={null}
 			width={900}
+			centered
 			classNames={{ body: "commands-history-modal__body" }}
 		>
 			{item && (
-				<Space direction="vertical" size="middle" className="commands-history-modal__stack">
-					<Typography.Text strong className="commands-history-modal__summary">
-						{t("commands.details.result")}
-						:
-						{" "}
-						{renderStatusTag(item.status, notDefined)}
-					</Typography.Text>
+				<Scrollbar className="commands-history-modal__scroll">
+					<Space direction="vertical" size="middle" className="commands-history-modal__stack">
+						<Typography.Text strong className="commands-history-modal__summary">
+							{t("commands.details.result")}
+							:
+							{" "}
+							{renderStatusTag(item.status, notDefined)}
+						</Typography.Text>
 
-					<div className="commands-history-modal__field">
-						<Typography.Text strong>{t("commands.details.request")}</Typography.Text>
-						<pre className="json-pre">
-							{JSON.stringify(item.request ?? notDefined, null, 2)}
-						</pre>
-					</div>
+						<div className="commands-history-modal__field">
+							<Typography.Text strong>{t("commands.details.request")}</Typography.Text>
+							<pre className="json-pre">
+								{JSON.stringify(item.request ?? notDefined, null, 2)}
+							</pre>
+						</div>
 
-					<div className="commands-history-modal__field">
-						<Typography.Text strong>{t("commands.details.response")}</Typography.Text>
-						<pre className="json-pre">
-							{JSON.stringify(item.response ?? notDefined, null, 2)}
-						</pre>
-					</div>
+						<div className="commands-history-modal__field">
+							<Typography.Text strong>{t("commands.details.response")}</Typography.Text>
+							<pre className="json-pre">
+								{JSON.stringify(item.response ?? notDefined, null, 2)}
+							</pre>
+						</div>
 
-					<div className="commands-history-modal__field">
-						<Typography.Text strong>{t("commands.details.execution_result")}</Typography.Text>
-						<pre className="json-pre">
-							{JSON.stringify(item.execution_result ?? notDefined, null, 2)}
-						</pre>
-					</div>
-				</Space>
+						<div className="commands-history-modal__field">
+							<Typography.Text strong>{t("commands.details.execution_result")}</Typography.Text>
+							<pre className="json-pre">
+								{JSON.stringify(item.execution_result ?? notDefined, null, 2)}
+							</pre>
+						</div>
+					</Space>
+				</Scrollbar>
 			)}
 		</Modal>
 	);
