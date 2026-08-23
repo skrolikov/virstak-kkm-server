@@ -32,11 +32,5 @@
 		"iframeLink": "Iframe Link",
 		"externalLinkUrl": "External Link URL",
 		"parentMenu": "Parent Menu"
-	},
-	"dept": {
-		"name": "Department Name",
-		"id": "Department Id",
-		"addDept": "Add Department",
-		"editDept": "Edit Department"
 	}
 }
