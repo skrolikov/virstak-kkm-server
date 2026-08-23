@@ -207,12 +207,14 @@ export default function UsersPage() {
 				}}
 			/>
 
-			<UserFormModal
-				open={modalOpen}
-				userId={editingUserId}
-				onCancel={handleModalClose}
-				onSuccess={handleModalSuccess}
-			/>
+			{modalOpen && (
+				<UserFormModal
+					open
+					userId={editingUserId}
+					onCancel={handleModalClose}
+					onSuccess={handleModalSuccess}
+				/>
+			)}
 		</BasicContent>
 	);
 }

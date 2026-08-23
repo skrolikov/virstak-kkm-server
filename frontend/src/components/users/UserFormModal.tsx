@@ -65,21 +65,12 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 	};
 
 	useEffect(() => {
-		if (open) {
-			loadDevices();
-		}
-	}, [open]);
+		loadDevices();
 
-	useEffect(() => {
-		if (open && userId) {
+		if (userId) {
 			loadUser(userId);
 		}
-		else if (open) {
-			form.resetFields();
-			setSelectedDeviceIds([]);
-			setRole("operator");
-		}
-	}, [open, userId, form]);
+	}, []);
 
 	const handleRoleChange = (newRole: "administrator" | "operator") => {
 		setRole(newRole);
