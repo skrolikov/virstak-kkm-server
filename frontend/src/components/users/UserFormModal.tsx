@@ -1,6 +1,5 @@
-import type { DeviceTypeInfo } from "#src/api/home";
 import type { TransferProps } from "antd";
-import { createUser, fetchDevices, fetchDeviceTypes, fetchUser, updateUser } from "#src/api/home";
+import { createUser, fetchDevices, fetchUser, updateUser } from "#src/api/home";
 import { Button, Form, Input, message, Modal, Select, Switch, Transfer } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,40 +24,9 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 	const [allDevices, setAllDevices] = useState<DeviceOption[]>([]);
 	const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]);
 	const [role, setRole] = useState<"administrator" | "operator">("operator");
-	const [deviceTypes, setDeviceTypes] = useState<DeviceTypeInfo[]>([]);
 	const { t } = useTranslation();
 
 	const isEdit = !!userId;
-
-	// Загрузить список устройств
-	useEffect(() => {
-		if (open) {
-			loadDevices();
-			loadDeviceTypes();
-		}
-	}, [open]);
-
-	const loadDeviceTypes = async () => {
-		try {
-			const types = await fetchDeviceTypes();
-			setDeviceTypes(types);
-		}
-		catch (error) {
-			console.error("Failed to load device types:", error);
-		}
-	};
-
-	// Загрузить данные пользователя при редактировании
-	useEffect(() => {
-		if (open && userId) {
-			loadUser(userId);
-		}
-		else if (open) {
-			form.resetFields();
-			setSelectedDeviceIds([]);
-			setRole("operator");
-		}
-	}, [open, userId, form]);
 
 	const loadDevices = async () => {
 		setDevicesLoading(true);
@@ -71,7 +39,7 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 			}));
 			setAllDevices(deviceOptions);
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("devices.error.load"));
 		}
 		finally {
@@ -91,10 +59,27 @@ export default function UserFormModal({ open, userId, onCancel, onSuccess }: Use
 				is_active: user.is_active,
 			});
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("users.error.load"));
 		}
 	};
+
+	useEffect(() => {
+		if (open) {
+			loadDevices();
+		}
+	}, [open]);
+
+	useEffect(() => {
+		if (open && userId) {
+			loadUser(userId);
+		}
+		else if (open) {
+			form.resetFields();
+			setSelectedDeviceIds([]);
+			setRole("operator");
+		}
+	}, [open, userId, form]);
 
 	const handleRoleChange = (newRole: "administrator" | "operator") => {
 		setRole(newRole);

@@ -8,7 +8,6 @@ export default function LayoutFooter({ className }: LayoutFooterProps) {
 	const {
 		enableFooter,
 		companyName,
-		companyWebsite,
 		copyrightDate,
 		ICPNumber,
 		ICPLink,

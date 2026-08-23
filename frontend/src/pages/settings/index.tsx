@@ -10,10 +10,6 @@ export default function SettingsPage() {
 	const [loading, setLoading] = useState(false);
 	const { t } = useTranslation();
 
-	useEffect(() => {
-		loadSettings();
-	}, []);
-
 	const loadSettings = async () => {
 		try {
 			const data = await fetchSettings();
@@ -23,10 +19,14 @@ export default function SettingsPage() {
 				command_timeout: data.server.command_timeout,
 			});
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("settings.error.load"));
 		}
 	};
+
+	useEffect(() => {
+		loadSettings();
+	}, []);
 
 	const onFinish = async (values: ServerConfig) => {
 		setLoading(true);
@@ -34,7 +34,7 @@ export default function SettingsPage() {
 			await updateSettings(values);
 			message.success(t("settings.success.saved"));
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("settings.error.save"));
 		}
 		finally {

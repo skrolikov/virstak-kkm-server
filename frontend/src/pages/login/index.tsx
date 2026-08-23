@@ -29,7 +29,7 @@ export default function Login() {
 	const { t } = useTranslation();
 	const screens = Grid.useBreakpoint();
 	const [formMode, setFormMode] = useState<FormComponentMapType>("login");
-	const { pageLayout, layoutButtonTrigger } = useLayoutMenu();
+	const { pageLayout } = useLayoutMenu();
 	const isALignLeft = useMemo(() => pageLayout === "layout-left", [pageLayout]);
 	const isAlignCenter = useMemo(() => pageLayout === "layout-center", [pageLayout]);
 

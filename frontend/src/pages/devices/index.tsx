@@ -61,7 +61,7 @@ export default function DevicesPage() {
 			message.success(t("devices.success.deleted"));
 			loadDevices();
 		}
-		catch (error) {
+		catch {
 			message.error(t("devices.error.delete"));
 		}
 	};
@@ -90,7 +90,7 @@ export default function DevicesPage() {
 			await navigator.clipboard.writeText(code);
 			message.success(t("devices.success.code_copied"));
 		}
-		catch (error) {
+		catch {
 			message.error(t("devices.error.copy_code"));
 		}
 	};

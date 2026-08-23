@@ -17,17 +17,13 @@ export default function UsersPage() {
 	const [editingUserId, setEditingUserId] = useState<string | null>(null);
 	const { t } = useTranslation();
 
-	useEffect(() => {
-		loadUsers();
-	}, []);
-
 	const loadUsers = async () => {
 		setLoading(true);
 		try {
 			const data = await fetchUsers();
 			setUsers(data);
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("users.error.load"));
 		}
 		finally {
@@ -35,13 +31,17 @@ export default function UsersPage() {
 		}
 	};
 
+	useEffect(() => {
+		loadUsers();
+	}, []);
+
 	const handleDelete = async (id: string) => {
 		try {
 			await deleteUser(id);
 			message.success(t("users.success.deleted"));
 			loadUsers();
 		}
-		catch (error: any) {
+		catch {
 			message.error(t("users.error.delete"));
 		}
 	};

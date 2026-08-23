@@ -98,14 +98,11 @@
 	"collapseAll": "Collapse All",
 	"checkAll": "Check All",
 	"cancelAll": "Cancel All",
-	"edit": "Edit",
-	"delete": "Delete",
 	"coming_soon": "Coming soon",
 	"save": "Save",
 	"create": "Create",
 	"item": "item",
 	"items": "items",
-	"search": "Search",
 	"selectAll": "Select all",
 	"selectInvert": "Invert selection"
 }

@@ -3,9 +3,9 @@ import { Modal, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 export interface CommandHistoryDetailsModalProps {
-	open: boolean;
-	item: CommandHistoryItem | null;
-	onClose: () => void;
+	open: boolean
+	item: CommandHistoryItem | null
+	onClose: () => void
 }
 
 function renderStatusTag(status: string | undefined, notDefined: string) {
