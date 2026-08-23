@@ -19,7 +19,8 @@ const __APP_INFO__ = {
 	lastBuildTime: dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss"),
 };
 
-const isDev = process.env.NODE_ENV === "development";
+const { SERVER_HOST = "127.0.0.1", SERVER_PORT = "8080" } = process.env;
+const apiProxyTarget = `http://${SERVER_HOST}:${SERVER_PORT}`;
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -110,11 +111,18 @@ export default defineConfig({
 		port: 3333,
 		// https://vitejs.dev/config/server-options#server-proxy
 		proxy: {
-			// "/api": {
-			// 	target: "http://191.255.255.123:8888",
-			// 	changeOrigin: true,
-			// 	rewrite: path => isDev ? path.replace(/^\/api/, "") : path,
-			// },
+			"/api": {
+				target: apiProxyTarget,
+				changeOrigin: true,
+			},
+			"/swagger-ui": {
+				target: apiProxyTarget,
+				changeOrigin: true,
+			},
+			"/api-docs": {
+				target: apiProxyTarget,
+				changeOrigin: true,
+			},
 		},
 	},
 	define: {
