@@ -7,9 +7,11 @@ use tokio::sync::Mutex;
 
 pub mod command_executor;
 pub mod health_check;
+pub mod links;
 
 pub use command_executor::CommandExecutor;
 pub use health_check::HealthCheckService;
+pub use links::LinkBook;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -17,4 +19,5 @@ pub struct AppState {
     pub driver_manager: Arc<DriverManager>,
     pub queue_manager: Arc<Mutex<QueueManager>>,
     pub config: Config,
+    pub links: LinkBook,
 }

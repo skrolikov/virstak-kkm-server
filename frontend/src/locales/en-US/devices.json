@@ -20,6 +20,7 @@
 		"protocol": "Protocol",
 		"serial_number": "Serial Number",
 		"status": "Status",
+		"link": "Link",
 		"actions": "Actions"
 	},
 	"types": {
@@ -34,5 +35,9 @@
 	"status": {
 		"active": "Active",
 		"inactive": "Inactive"
+	},
+	"link": {
+		"unknown": "not checked yet",
+		"hint": "The link is checked every 30 seconds. If the port or cable drops, the server closes the connection and opens it again."
 	}
 }

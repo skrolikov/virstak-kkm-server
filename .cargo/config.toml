@@ -1,0 +1,8 @@
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+linker = "C:/Users/sergeydenisenko/mingw64/llvm-mingw-20261117-msvcrt-x86_64/bin/x86_64-w64-mingw32-gcc.exe"
+rustflags = ["-C", "link-arg=-lunwind", "-C", "link-arg=-lgcc_eh", "-C", "link-arg=-lgcc"]
+
+

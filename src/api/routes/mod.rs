@@ -30,12 +30,17 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/auth/login", post(handlers::auth::login))
         .route("/api/auth/refresh", post(handlers::auth::refresh_token));
 
+    let location_routes = Router::new()
+        .route("/api/v1/ws", get(handlers::location_ws::connect))
+        .with_state(state.clone());
+
     let protected_routes = Router::new()
         .route("/api/auth/current", get(handlers::auth::current_user))
         .route("/api/dashboard/stats", get(handlers::dashboard::get_dashboard_stats))
         .route("/api/settings", get(handlers::settings::get_settings))
         .route("/api/settings", put(handlers::settings::update_settings))
         .route("/api/devices", get(handlers::devices::list_devices))
+        .route("/api/device-links", get(handlers::devices::list_device_links))
         .route("/api/devices", post(handlers::devices::create_device))
         .route("/api/devices/:id", get(handlers::devices::get_device))
         .route("/api/devices/:id", put(handlers::devices::update_device))
@@ -109,6 +114,7 @@ pub fn create_router(state: AppState) -> Router {
         .route("/", get(root_redirect))
         .merge(swagger_router)
         .merge(public_routes)
+        .merge(location_routes)
         .nest("/ui", ui_routes)
         .merge(command_routes)
         .merge(protected_routes)

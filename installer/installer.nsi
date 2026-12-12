@@ -14,7 +14,7 @@
 ;General
 
   ;Name and file
-  Name "Open KKM Server"
+  Name "VIRSTAK KKM Server"
   OutFile "OpenKKMServer-Setup.exe"
 
   ;Default installation folder
@@ -32,12 +32,13 @@
 ;--------------------------------
 ;Version Information
 
-  VIProductVersion "1.0.0.0"
-  VIAddVersionKey "ProductName" "Open KKM Server"
-  VIAddVersionKey "CompanyName" "OpenKKM Team"
-  VIAddVersionKey "FileVersion" "1.0.0.0"
-  VIAddVersionKey "ProductVersion" "1.0.0.0"
-  VIAddVersionKey "FileDescription" "Windows Service for managing cash register equipment"
+  VIProductVersion "0.1.4.0"
+  VIAddVersionKey "ProductName" "VIRSTAK KKM Server"
+  VIAddVersionKey "CompanyName" "VIRSTAK"
+  VIAddVersionKey "FileVersion" "0.1.4.0"
+  VIAddVersionKey "ProductVersion" "0.1.4.0"
+  VIAddVersionKey "FileDescription" "VIRSTAK KKM Server"
+  VIAddVersionKey "LegalCopyright" "VIRSTAK"
 
 ;--------------------------------
 ;Interface Settings
@@ -93,7 +94,19 @@ Section "Open KKM Server" SecApp
 
   ;Create ProgramData directory (database will be created on first run)
   DetailPrint "Creating data directory..."
-  CreateDirectory "$COMMONAPPDATA\OpenKKMServer"
+  ReadEnvStr $R0 "ProgramData"
+  CreateDirectory "$R0\OpenKKMServer"
+
+  ;Seed default settings (production core_url) for the service.
+  ;The Windows service runs with CWD=System32, so it only reads
+  ;$ProgramData\OpenKKMServer\settings.json - not the bundled one in the install dir.
+  ;Do not overwrite an existing config (preserve user's location/token on re-install).
+  IfFileExists "$R0\OpenKKMServer\settings.json" settings_exist
+  DetailPrint "Writing default settings.json (VIRSTAK core: https://core.virstak.ru)..."
+  File /oname=OpenKKMServer-settings.json "..\config\settings.json"
+  Rename "$INSTDIR\OpenKKMServer-settings.json" "$R0\OpenKKMServer\settings.json"
+settings_exist:
+  DetailPrint "Default settings in place."
 
   ;Reset output path
   SetOutPath "$INSTDIR"
@@ -182,7 +195,8 @@ Section "Uninstall"
   RMDir "$INSTDIR"
 
   ;Remove ProgramData files
-  RMDir /r "$COMMONAPPDATA\OpenKKMServer"
+  ReadEnvStr $R0 "ProgramData"
+  RMDir /r "$R0\OpenKKMServer"
 
   ;Remove shortcuts
   Delete "$DESKTOP\Open KKM Server.lnk"

@@ -1,7 +1,7 @@
-import type { Device, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
+import type { Device, DeviceLink, DeviceProtocolInfo, DeviceTypeInfo } from "#src/api/home";
 import type { ProColumns } from "@ant-design/pro-components";
 
-import { deleteDevice, fetchDeviceProtocols, fetchDevices, fetchDeviceTypes } from "#src/api/home";
+import { deleteDevice, fetchDeviceLinks, fetchDeviceProtocols, fetchDevices, fetchDeviceTypes } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
 import { BasicTable } from "#src/components/basic-table";
 import DeviceFormModal from "#src/components/devices/DeviceFormModal";
@@ -18,6 +18,7 @@ export default function DevicesPage() {
 	const [editingDevice, setEditingDevice] = useState<Device | null>(null);
 	const [deviceTypes, setDeviceTypes] = useState<DeviceTypeInfo[]>([]);
 	const [deviceProtocols, setDeviceProtocols] = useState<DeviceProtocolInfo[]>([]);
+	const [links, setLinks] = useState<Record<string, DeviceLink>>({});
 	const { t } = useTranslation();
 
 	const loadDevices = async () => {
@@ -50,9 +51,22 @@ export default function DevicesPage() {
 		}
 	};
 
+	const loadLinks = async () => {
+		try {
+			const data = await fetchDeviceLinks();
+			setLinks(Object.fromEntries(data.map(item => [item.device_id, item])));
+		}
+		catch (error) {
+			console.error("Error loading device links:", error);
+		}
+	};
+
 	useEffect(() => {
 		loadDevices();
 		loadDeviceTypesAndProtocols();
+		loadLinks();
+		const timer = window.setInterval(loadLinks, 10000);
+		return () => window.clearInterval(timer);
 	}, []);
 
 	const handleDelete = async (id: string) => {
@@ -150,6 +164,27 @@ export default function DevicesPage() {
 			render: (_, record) => record.serial_number || "-",
 		},
 		{
+			title: t("devices.table.link"),
+			key: "link",
+			width: 220,
+			render: (_, record) => {
+				const link = links[record.id];
+				if (!record.is_active) {
+					return <Tag>выключена</Tag>;
+				}
+				if (!link) {
+					return <Tag>{t("devices.link.unknown")}</Tag>;
+				}
+				return (
+					<Tooltip title={link.detail}>
+						<Tag color={link.online ? "green" : "red"}>
+							{link.online ? "на связи" : "нет связи"}
+						</Tag>
+					</Tooltip>
+				);
+			},
+		},
+		{
 			title: t("devices.table.status"),
 			dataIndex: "is_active",
 			key: "is_active",
@@ -188,6 +223,7 @@ export default function DevicesPage() {
 
 	return (
 		<BasicContent className="h-full">
+			<p className="mb-3 text-sm text-colorTextSecondary">{t("devices.link.hint")}</p>
 			<BasicTable<Device>
 				adaptive
 				columns={columns}

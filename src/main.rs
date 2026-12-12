@@ -17,7 +17,14 @@ use tracing_subscriber::FmtSubscriber;
 use open_kkm_server::windows_service;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() {
+    if let Err(err) = async_main().await {
+        report_startup_failure(&err);
+        std::process::exit(1);
+    }
+}
+
+async fn async_main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
     let is_service_mode = args.get(1).is_some_and(|arg| arg == "--service");
 
@@ -63,12 +70,42 @@ async fn main() -> Result<()> {
         }
     }
 
-    info!("Starting Open KKM Server in console mode...");
+    info!("Starting {} in console mode...", open_kkm_server::PRODUCT_NAME);
     run_server().await
 }
 
+fn report_startup_failure(err: &anyhow::Error) {
+    let text = format!("{err:#}");
+    eprintln!("{text}");
+    let _ = tracing::error!("{text}");
+
+    #[cfg(target_os = "windows")]
+    if console_belongs_only_to_us() {
+        show_startup_error(&text);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn console_belongs_only_to_us() -> bool {
+    use windows::Win32::System::Console::GetConsoleProcessList;
+    let mut pids = [0u32; 16];
+    let count = unsafe { GetConsoleProcessList(&mut pids) };
+    count == 1
+}
+
+#[cfg(target_os = "windows")]
+fn show_startup_error(message: &str) {
+    use windows::core::HSTRING;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    let text = HSTRING::from(message);
+    let title = HSTRING::from(open_kkm_server::PRODUCT_NAME);
+    unsafe {
+        let _ = MessageBoxW(None, &text, &title, MB_OK | MB_ICONERROR);
+    }
+}
+
 async fn run_server() -> Result<()> {
-    info!("Starting Open KKM Server...");
+    info!("Starting {}...", open_kkm_server::PRODUCT_NAME);
 
     let config = Config::load()?;
     info!("Configuration loaded");
@@ -88,9 +125,11 @@ async fn run_server() -> Result<()> {
     let queue_manager = Arc::new(Mutex::new(QueueManager::new()));
     info!("Queue manager initialized");
 
+    let links = open_kkm_server::service::LinkBook::new();
     let health_check_service = HealthCheckService::new(
         db_pool.clone(),
         driver_manager.clone(),
+        links.clone(),
     );
     let _health_check_handle = health_check_service.start();
     info!("Health check service started (checking every 30 seconds)");
@@ -100,6 +139,7 @@ async fn run_server() -> Result<()> {
         driver_manager: driver_manager.clone(),
         queue_manager: queue_manager.clone(),
         config: config.clone(),
+        links,
     };
 
     info!("Starting web server on {}:{}", config.server.host, config.server.port);

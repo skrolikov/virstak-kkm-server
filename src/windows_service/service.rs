@@ -121,12 +121,20 @@ async fn run_server() -> Result<()> {
     driver_manager.register_default_drivers()?;
 
     let queue_manager = Arc::new(Mutex::new(QueueManager::new()));
+    let links = crate::service::LinkBook::new();
+    crate::service::HealthCheckService::new(
+        db_pool.clone(),
+        driver_manager.clone(),
+        links.clone(),
+    )
+    .start();
 
     let app_state = AppState {
         db_pool: db_pool.clone(),
         driver_manager: driver_manager.clone(),
         queue_manager: queue_manager.clone(),
         config: config.clone(),
+        links,
     };
 
     api::start_server(app_state, &config.server.host, config.server.port).await?;
@@ -164,7 +172,7 @@ pub fn install_service() -> Result<()> {
 
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),
-        display_name: OsString::from("Open KKM Server"),
+        display_name: OsString::from("VIRSTAK KKM Server"),
         service_type: SERVICE_TYPE,
         start_type: ServiceStartType::AutoStart,
         error_control: ServiceErrorControl::Normal,
@@ -176,7 +184,7 @@ pub fn install_service() -> Result<()> {
     };
 
     let service = service_manager.create_service(&service_info, ServiceAccess::CHANGE_CONFIG)?;
-    service.set_description("Windows Service for managing cash register equipment")?;
+    service.set_description("VIRSTAK KKM Server: cash register bound to a company location")?;
 
     let status = Command::new("sc")
         .args(["sdset", SERVICE_NAME, SERVICE_USER_CONTROL_SDDL])

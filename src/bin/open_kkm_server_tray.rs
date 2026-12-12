@@ -70,6 +70,10 @@ fn run_tray() -> anyhow::Result<()> {
         let text = std::fs::read_to_string(path)?;
         let v: serde_json::Value = serde_json::from_str(&text)?;
         let host = v["server"]["host"].as_str().unwrap_or("127.0.0.1");
+        let host = match host {
+            "0.0.0.0" | "::" | "" => "127.0.0.1",
+            other => other,
+        };
         let port = v["server"]["port"].as_u64().unwrap_or(8080) as u16;
         Ok(format!("http://{}:{}/ui#/login", host, port))
     }
@@ -143,6 +147,27 @@ fn run_tray() -> anyhow::Result<()> {
         unsafe {
             let _ = MessageBoxW(None, &text, &title, MB_OK | MB_ICONERROR);
         }
+    }
+
+    /// ShellExecute on a worker thread. `open::that` starts PowerShell and waits
+    /// for it on the tray UI thread, inside the menu message loop, which crashes
+    /// the process (access violation) when the user clicks Settings.
+    fn open_browser(url: String) {
+        std::thread::spawn(move || {
+            use windows::Win32::UI::Shell::ShellExecuteW;
+            use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+            let operation = HSTRING::from("open");
+            let file = HSTRING::from(&url);
+            let code = unsafe {
+                ShellExecuteW(None, &operation, &file, None, None, SW_SHOWNORMAL).0 as isize
+            };
+            if code <= 32 {
+                show_error(&format!(
+                    "Не удалось открыть браузер (код {code}).\n{url}"
+                ));
+            }
+        });
     }
 
     fn load_tray_icon() -> anyhow::Result<Icon> {
@@ -275,10 +300,7 @@ fn run_tray() -> anyhow::Result<()> {
                     if !is_service_running() {
                         return;
                     }
-                    let url = settings_ui_url();
-                    if let Err(e) = open::that(&url) {
-                        show_error(&format!("Не удалось открыть браузер: {e}"));
-                    }
+                    open_browser(settings_ui_url());
                 } else if ev.id() == &id_quit {
                     *control_flow = ControlFlow::Exit;
                 }

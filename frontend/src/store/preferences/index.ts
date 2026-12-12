@@ -24,12 +24,12 @@ export const DEFAULT_PREFERENCES = {
 	checkUpdatesInterval: 1,
 
 	/* ================== Theme ================== */
-	theme: "auto",
+	theme: "dark",
 	colorBlindMode: false,
 	colorGrayMode: false,
-	themeRadius: 6,
-	builtinTheme: "blue",
-	themeColorPrimary: "#1677ff",
+	themeRadius: 14,
+	builtinTheme: "custom",
+	themeColorPrimary: "#1F8A4C",
 
 	/* ================== Animation ================== */
 	transitionProgress: true,

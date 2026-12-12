@@ -137,7 +137,7 @@ export default function App() {
 					components: {
 						...(isDark ? customAntdDarkTheme.components : customAntdLightTheme.components),
 						Menu: {
-							darkItemBg: "#141414",
+							darkItemBg: "#171a1f",
 							itemBg: "#fff",
 							...(isDark
 								? customAntdDarkTheme.components?.Menu

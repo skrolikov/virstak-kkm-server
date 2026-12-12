@@ -77,10 +77,21 @@ export function fetchDashboardStats() {
 		.json<DashboardStats>();
 }
 
+export interface DeviceLink {
+	device_id: string
+	online: boolean
+	detail: string
+	checked_at: string
+}
+
 export function fetchDevices() {
 	return request
 		.get("devices")
 		.json<Device[]>();
+}
+
+export function fetchDeviceLinks() {
+	return request.get("device-links").json<DeviceLink[]>();
 }
 
 export function fetchDevice(id: string) {

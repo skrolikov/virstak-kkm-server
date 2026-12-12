@@ -206,6 +206,12 @@ pub async fn delete_device(
     Ok(Json(serde_json::json!({ "success": true })))
 }
 
+pub async fn list_device_links(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<crate::service::links::DeviceLink>>> {
+    Ok(Json(state.links.list().await))
+}
+
 #[utoipa::path(
     get,
     path = "/api/devices/{id}/status",

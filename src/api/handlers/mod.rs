@@ -7,3 +7,4 @@ pub mod commands;
 pub mod operations;
 pub mod users;
 pub mod settings;
+pub mod location_ws;

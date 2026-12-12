@@ -1,6 +1,7 @@
 use crate::db::devices::list_devices;
 use crate::drivers::manager::DriverManager;
 use crate::error::AppError;
+use crate::service::LinkBook;
 use sqlx::SqlitePool;
 use std::sync::Arc;
 use tokio::time::{interval, Duration};
@@ -9,16 +10,18 @@ use tokio::time::{interval, Duration};
 pub struct HealthCheckService {
     pool: SqlitePool,
     driver_manager: Arc<DriverManager>,
+    links: LinkBook,
     check_interval: Duration,
 }
 
 impl HealthCheckService {
     /// Create a new health check service
-    pub fn new(pool: SqlitePool, driver_manager: Arc<DriverManager>) -> Self {
+    pub fn new(pool: SqlitePool, driver_manager: Arc<DriverManager>, links: LinkBook) -> Self {
         Self {
             pool,
             driver_manager,
-            check_interval: Duration::from_secs(30), // 30 seconds
+            links,
+            check_interval: Duration::from_secs(30),
         }
     }
 
@@ -88,14 +91,12 @@ impl HealthCheckService {
                 tracing::debug!("Connected to device {} ({}) for health check", device.name, device.id);
             }
             Err(e) => {
-                tracing::debug!(
-                    "Failed to connect to device {} ({}): {}",
-                    device.name,
-                    device.id,
-                    e
-                );
+                let _ = driver_guard.disconnect().await;
+                self.links
+                    .record(&device.id, false, format!("нет связи: {e}"))
+                    .await;
                 tracing::warn!(
-                    "Device {} ({}) is OFFLINE (connection failed: {})",
+                    "Device {} ({}) is OFFLINE (connection failed: {}). Will retry.",
                     device.name,
                     device.id,
                     e
@@ -106,51 +107,41 @@ impl HealthCheckService {
 
         match driver_guard.get_device_status().await {
             Ok(status) => {
+                let online = status.is_online && status.is_connected;
+                let detail = if online {
+                    if status.shift_opened {
+                        "на связи, смена открыта".to_string()
+                    } else {
+                        "на связи".to_string()
+                    }
+                } else if !status.errors.is_empty() {
+                    status.errors.join("; ")
+                } else {
+                    "касса не отвечает".to_string()
+                };
+                if !online {
+                    let _ = driver_guard.disconnect().await;
+                }
+                self.links.record(&device.id, online, detail).await;
                 tracing::info!(
-                    "Health check OK: {} ({}) - online={}, connected={}, shift_opened={}",
+                    "Health check: {} ({}) online={}",
                     device.name,
                     device.id,
-                    status.is_online,
-                    status.is_connected,
-                    status.shift_opened
+                    online
                 );
-
-                if !status.is_online {
-                    tracing::warn!(
-                        "Device {} ({}) is OFFLINE",
-                        device.name,
-                        device.id
-                    );
-                }
-
-                if !status.errors.is_empty() {
-                    tracing::warn!(
-                        "Device {} ({}) has errors: {:?}",
-                        device.name,
-                        device.id,
-                        status.errors
-                    );
-                }
-
-                if !status.warnings.is_empty() {
-                    tracing::info!(
-                        "Device {} ({}) has warnings: {:?}",
-                        device.name,
-                        device.id,
-                        status.warnings
-                    );
-                }
-
                 Ok(())
             }
             Err(e) => {
+                let _ = driver_guard.disconnect().await;
+                self.links
+                    .record(&device.id, false, format!("обрыв, переподключение: {e}"))
+                    .await;
                 tracing::warn!(
-                    "Failed to get status for device {} ({}): {}",
+                    "Device {} ({}) dropped the link ({}). Connection closed and will be opened again.",
                     device.name,
                     device.id,
                     e
                 );
-
                 Ok(())
             }
         }
@@ -166,7 +157,7 @@ mod tests {
         let pool = SqlitePool::connect(":memory:").await.unwrap();
         let driver_manager = Arc::new(DriverManager::new());
 
-        let service = HealthCheckService::new(pool, driver_manager);
+        let service = HealthCheckService::new(pool, driver_manager, crate::service::LinkBook::new());
         assert_eq!(service.check_interval, Duration::from_secs(30));
     }
 }

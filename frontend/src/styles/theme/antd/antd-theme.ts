@@ -11,7 +11,12 @@ import type { ThemeConfig } from "antd";
  * @see https://ant.design/docs/react/customize-theme (English version configuration guide)
  */
 export const customAntdLightTheme: ThemeConfig = {
-
+	token: {
+		colorPrimary: "#1F8A4C",
+		borderRadius: 14,
+		fontFamily: "Manrope, Segoe UI, sans-serif",
+		colorBgLayout: "#f4f6f5",
+	},
 };
 
 /**
@@ -25,5 +30,13 @@ export const customAntdLightTheme: ThemeConfig = {
  * @see https://ant.design/docs/react/customize-theme (English version configuration guide)
  */
 export const customAntdDarkTheme: ThemeConfig = {
-
+	token: {
+		colorPrimary: "#3DDC97",
+		borderRadius: 14,
+		fontFamily: "Manrope, Segoe UI, sans-serif",
+		colorBgBase: "#0e1014",
+		colorBgLayout: "#0e1014",
+		colorBgContainer: "#171a1f",
+		colorBorder: "rgba(255,255,255,0.08)",
+	},
 };

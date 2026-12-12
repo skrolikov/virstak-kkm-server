@@ -10,6 +10,50 @@ pub struct Config {
     pub database: DatabaseConfig,
     pub logging: LoggingConfig,
     pub security: SecurityConfig,
+    #[serde(default)]
+    pub virstak: VirstakConfig,
+}
+
+/// Link from this cash-register PC to one company location in VIRSTAK.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VirstakConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    /// Base URL of virstak-core, for example https://api.example.com
+    #[serde(default)]
+    pub core_url: String,
+    #[serde(default)]
+    pub location_id: String,
+    /// Pairing token issued for this location. Stored locally, sent only as the agent credential.
+    #[serde(default)]
+    pub agent_token: String,
+    #[serde(default = "default_agent_name")]
+    pub agent_name: String,
+}
+
+fn default_agent_name() -> String {
+    "VIRSTAK KKM".to_string()
+}
+
+impl Default for VirstakConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            core_url: String::new(),
+            location_id: String::new(),
+            agent_token: String::new(),
+            agent_name: default_agent_name(),
+        }
+    }
+}
+
+impl VirstakConfig {
+    pub fn is_linked(&self) -> bool {
+        self.enabled
+            && !self.core_url.trim().is_empty()
+            && !self.location_id.trim().is_empty()
+            && !self.agent_token.trim().is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,6 +117,7 @@ impl Default for Config {
                 jwt_secret: "change-this-in-production".to_string(),
                 jwt_expiration_hours: 24,
             },
+            virstak: VirstakConfig::default(),
         }
     }
 }
@@ -140,6 +185,21 @@ impl Config {
         }
         if let Ok(jwt_exp) = env::var("JWT_EXPIRATION_HOURS") {
             config.security.jwt_expiration_hours = jwt_exp.parse().unwrap_or(24);
+        }
+        if let Ok(enabled) = env::var("VIRSTAK_KKM_ENABLED") {
+            config.virstak.enabled = matches!(enabled.to_ascii_lowercase().as_str(), "1" | "true" | "yes");
+        }
+        if let Ok(core_url) = env::var("VIRSTAK_CORE_URL") {
+            config.virstak.core_url = core_url;
+        }
+        if let Ok(location_id) = env::var("VIRSTAK_LOCATION_ID") {
+            config.virstak.location_id = location_id;
+        }
+        if let Ok(agent_token) = env::var("VIRSTAK_AGENT_TOKEN") {
+            config.virstak.agent_token = agent_token;
+        }
+        if let Ok(agent_name) = env::var("VIRSTAK_AGENT_NAME") {
+            config.virstak.agent_name = agent_name;
         }
 
         Ok(config)

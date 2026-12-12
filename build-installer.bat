@@ -1,25 +1,25 @@
- @echo off
+@echo off
+setlocal
 echo ======================================
 echo Open KKM Server - Installer Builder
 echo ======================================
 echo.
 
+REM GNU toolchain for host build (MSVC linker is not installed on this machine)
+set "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu"
+set "TARGET_DIR=target\x86_64-pc-windows-gnu\release"
+
 REM Check if NSIS is installed
 where makensis >nul 2>nul
 if %errorlevel% neq 0 (
-    echo Error: NSIS is not installed or not in PATH
-    echo.
-    echo To install NSIS:
-    echo 1. Download from: https://nsis.sourceforge.io/Download
-    echo 2. Install the NSIS package
-    echo 3. Make sure 'makensis' is in your PATH
-    echo.
-    echo Alternatively, you can run the installer manually:
-    echo   cd installer
-    echo   "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
-    echo.
-    pause
-    exit /b 1
+    if exist "C:\Program Files (x86)\NSIS\makensis.exe" (
+        set "PATH=C:\Program Files (x86)\NSIS;%PATH%"
+    ) else (
+        echo Error: NSIS is not installed or not in PATH
+        echo Install with: winget install --id NSIS.NSIS
+        pause
+        exit /b 1
+    )
 )
 
 echo Step 1: Building release version...
@@ -30,19 +30,30 @@ if %errorlevel% neq 0 (
     exit /b %errorlevel%
 )
 
+if not exist "%TARGET_DIR%\open-kkm-server.exe" (
+    echo Error: %TARGET_DIR%\open-kkm-server.exe not found
+    pause
+    exit /b 1
+)
+if not exist "%TARGET_DIR%\open-kkm-server-tray.exe" (
+    echo Error: %TARGET_DIR%\open-kkm-server-tray.exe not found
+    pause
+    exit /b 1
+)
+if not exist "target\release" mkdir "target\release"
+copy /y "%TARGET_DIR%\open-kkm-server.exe" "target\release\" >nul
+copy /y "%TARGET_DIR%\open-kkm-server-tray.exe" "target\release\" >nul
+
 echo.
-echo Step 2: Installing frontend dependencies...
+echo Step 2: Building frontend...
 cd frontend
-call pnpm install
+call pnpm install --frozen-lockfile
 if %errorlevel% neq 0 (
     echo Failed to install frontend dependencies
     cd ..
     pause
     exit /b %errorlevel%
 )
-
-echo.
-echo Step 3: Building frontend...
 call pnpm run build
 if %errorlevel% neq 0 (
     echo Failed to build frontend
@@ -53,20 +64,31 @@ if %errorlevel% neq 0 (
 cd ..
 
 echo.
-echo Step 4: Copying frontend build to wwwroot...
+echo Step 3: Copying frontend build to wwwroot...
 if not exist "frontend\build" (
-    echo Error: Frontend build directory not found - frontend\build missing
+    echo Error: Frontend build directory not found
     pause
     exit /b 1
 )
-if exist "wwwroot" (
-    rmdir /s /q wwwroot
-)
-xcopy /E /I /Y "frontend\build\*" "wwwroot\"
+if exist "wwwroot" rmdir /s /q wwwroot
+xcopy /E /I /Y "frontend\build\*" "wwwroot\" >nul
 if %errorlevel% neq 0 (
     echo Failed to copy frontend build files
     pause
     exit /b %errorlevel%
+)
+
+echo.
+echo Step 4: Preparing data and config...
+if not exist "data" mkdir data
+if not exist "data\data.db" (
+    > "data\data.db" echo
+    echo Created data\data.db stub (server runs migrations on first start)
+)
+if not exist "config\settings.json" (
+    echo Error: config\settings.json missing
+    pause
+    exit /b 1
 )
 
 echo.
@@ -88,11 +110,6 @@ if not exist "target\release\open-kkm-server-tray.exe" (
 )
 if not exist "installer\icon.ico" (
     echo Error: Icon file not found - installer\icon.ico missing
-    pause
-    exit /b 1
-)
-if not exist "data\data.db" (
-    echo Error: Database file not found - data\data.db missing
     pause
     exit /b 1
 )
