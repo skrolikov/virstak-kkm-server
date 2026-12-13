@@ -1,5 +1,6 @@
 pub mod driver_trait;
 pub mod fptr10_bindings;
+mod atol_library;
 pub mod atol;
 pub mod kkt_emulator;
 pub mod shtrih_m;

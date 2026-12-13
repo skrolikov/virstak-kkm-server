@@ -1,10 +1,7 @@
 use libloading::{Library, Symbol};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
-use std::path::PathBuf;
 use std::sync::Arc;
-use winreg::enums::*;
-use winreg::RegKey;
 
 pub const LIBFPTR_OK: i32 = 0;
 pub const LIBFPTR_PARAM_DATA_TYPE: i32 = 65587;
@@ -187,16 +184,9 @@ unsafe impl Send for Fptr10Library {}
 unsafe impl Sync for Fptr10Library {}
 
 impl Fptr10Library {
-    /// Load fptr10.dll from registry or default path
+    /// Load a compatible DTO10 driver and its dependencies.
     pub fn new() -> Result<Self, String> {
-        let library_path = Self::find_library_path()?;
-        
-        tracing::info!("Loading fptr10.dll from: {}", library_path.display());
-        
-        let library = unsafe {
-            Library::new(&library_path)
-                .map_err(|e| format!("Failed to load fptr10.dll: {}", e))?
-        };
+        let library = super::atol_library::load()?;
         
         let library_arc = Arc::new(library);
         
@@ -388,32 +378,6 @@ impl Fptr10Library {
             report,
             operator_login,
         })
-    }
-    
-    /// Find fptr10.dll path from registry
-    fn find_library_path() -> Result<PathBuf, String> {
-        match RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey(r"SOFTWARE\ATOL\Drivers\10.0\KKT")
-        {
-            Ok(key) => {
-                if let Ok(install_dir) = key.get_value::<String, _>("INSTALL_DIR") {
-                    let dll_path = PathBuf::from(install_dir).join("bin").join("fptr10.dll");
-                    if dll_path.exists() {
-                        return Ok(dll_path);
-                    }
-                }
-            }
-            Err(_) => {
-                tracing::warn!("Could not find Atol driver in registry");
-            }
-        }
-        
-        let default_path = PathBuf::from(r"C:\Program Files\ATOL\Drivers10\KKT\bin\fptr10.dll");
-        if default_path.exists() {
-            return Ok(default_path);
-        }
-        
-        Err("fptr10.dll not found. Please install Atol DTO10 driver.".to_string())
     }
     
     /// Convert Rust string to wide string (UTF-16)
