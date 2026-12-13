@@ -1,13 +1,36 @@
 import type { ServerConfig } from "#src/api/home";
-import { fetchSettings, updateSettings } from "#src/api/home";
+import { fetchSettings, updateSettings, fetchVirstakStatus, pairVirstak } from "#src/api/home";
 import { BasicContent } from "#src/components/basic-content";
-import { Button, Card, Form, Input, InputNumber, message, Space } from "antd";
+import { Alert, Button, Card, Form, Input, InputNumber, message, Space } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export default function SettingsPage() {
 	const [form] = Form.useForm();
 	const [loading, setLoading] = useState(false);
+	const [code, setCode] = useState("");
+	const [pairing, setPairing] = useState(false);
+	const [link, setLink] = useState<{ online: boolean; detail: string } | null>(null);
+	useEffect(() => {
+		let active = true;
+		const refresh = () => fetchVirstakStatus().then((value) => { if (active) setLink(value); }).catch(() => {});
+		void refresh();
+		const timer = setInterval(refresh, 3000);
+		return () => { active = false; clearInterval(timer); };
+	}, []);
+	const connect = async () => {
+		setPairing(true);
+		try {
+			await pairVirstak(code);
+			setCode("");
+			message.success("Компьютер привязан. Подключаемся к VIRSTAK…");
+			setLink(await fetchVirstakStatus());
+		} catch (error) {
+			const response = (error as { response?: Response }).response;
+			const body = response ? await response.clone().json().catch(() => null) : null;
+			message.error(body?.error?.message || "Не удалось подключиться к VIRSTAK");
+		} finally { setPairing(false); }
+	};
 	const { t } = useTranslation();
 
 	const loadSettings = async () => {
@@ -44,6 +67,14 @@ export default function SettingsPage() {
 
 	return (
 		<BasicContent>
+			<Card title="Подключение к VIRSTAK" style={{ marginBottom: 16 }}>
+				<Alert type={link?.online ? "success" : "info"} showIcon message={link?.detail || "Проверяем связь с VIRSTAK…"} />
+				<p>В VIRSTAK выберите локацию, откройте «Финансы → Кассы» и нажмите «Подключить компьютер». Введите полученный код здесь.</p>
+				<Space.Compact style={{ width: "100%", maxWidth: 440 }}>
+					<Input aria-label="Код подключения" placeholder="AB12-CD34-EF56" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={20} />
+					<Button type="primary" loading={pairing} disabled={!code.trim()} onClick={() => void connect()}>Подключить</Button>
+				</Space.Compact>
+			</Card>
 			<Card>
 				<Form
 					form={form}

@@ -39,6 +39,8 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/dashboard/stats", get(handlers::dashboard::get_dashboard_stats))
         .route("/api/settings", get(handlers::settings::get_settings))
         .route("/api/settings", put(handlers::settings::update_settings))
+        .route("/api/virstak/status", get(handlers::settings::bridge_status))
+        .route("/api/virstak/pair", post(handlers::settings::pair))
         .route("/api/devices", get(handlers::devices::list_devices))
         .route("/api/device-links", get(handlers::devices::list_device_links))
         .route("/api/devices", post(handlers::devices::create_device))

@@ -135,6 +135,7 @@ async fn run_server() -> Result<()> {
     info!("Health check service started (checking every 30 seconds)");
 
     let app_state = AppState {
+        bridge: open_kkm_server::bridge::runtime::Runtime::new(config.clone()),
         db_pool: db_pool.clone(),
         driver_manager: driver_manager.clone(),
         queue_manager: queue_manager.clone(),

@@ -15,6 +15,7 @@ pub use links::LinkBook;
 
 #[derive(Clone)]
 pub struct AppState {
+    pub bridge: crate::bridge::runtime::Runtime,
     pub db_pool: DbPool,
     pub driver_manager: Arc<DriverManager>,
     pub queue_manager: Arc<Mutex<QueueManager>>,

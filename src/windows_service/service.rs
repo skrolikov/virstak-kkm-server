@@ -130,6 +130,7 @@ async fn run_server() -> Result<()> {
     .start();
 
     let app_state = AppState {
+        bridge: crate::bridge::runtime::Runtime::new(config.clone()),
         db_pool: db_pool.clone(),
         driver_manager: driver_manager.clone(),
         queue_manager: queue_manager.clone(),

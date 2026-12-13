@@ -69,7 +69,8 @@ async fn session(mut socket: WebSocket, state: AppState) {
 }
 
 async fn authorize(state: &AppState, token: &str) -> Result<()> {
-    let link = &state.config.virstak;
+    let config = state.bridge.config.lock().await.clone();
+    let link = &config.virstak;
     if !link.is_linked() {
         return Err(AppError::Authorization(
             "Сервер кассы не привязан к локации".to_string(),

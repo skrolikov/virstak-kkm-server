@@ -1,6 +1,6 @@
 [package]
 name = "open-kkm-server"
-version = "0.1.6"
+version = "0.1.7"
 edition = "2021"
 authors = ["VIRSTAK"]
 description = "VIRSTAK KKM Server — cash register service bound to a company location"

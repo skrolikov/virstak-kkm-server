@@ -7,7 +7,7 @@ use crate::service::AppState;
 use std::net::SocketAddr;
 
 pub async fn start_server(state: AppState, host: &str, port: u16) -> anyhow::Result<()> {
-    crate::bridge::spawn(state.clone());
+    crate::bridge::spawn(state.clone()).await;
     let app = routes::create_router(state);
 
     let addr: SocketAddr = format!("{}:{}", host, port).parse()?;

@@ -180,6 +180,7 @@ export interface ServerConfig {
 
 export interface SettingsConfig {
 	server: ServerConfig
+	virstak: { enabled: boolean; core_url: string; location_id: string; agent_token?: string }
 }
 
 export function fetchSettings() {
@@ -192,6 +193,14 @@ export function updateSettings(settings: Partial<ServerConfig>) {
 	return request
 		.put("settings", { json: settings })
 		.json<SettingsConfig>();
+}
+
+export function fetchVirstakStatus() {
+	return request.get("virstak/status").json<{ online: boolean; detail: string; has_token: boolean }>();
+}
+
+export function pairVirstak(code: string) {
+	return request.post("virstak/pair", { json: { code } }).json<{ paired: boolean }>();
 }
 
 // Users API
