@@ -7,7 +7,8 @@ echo.
 
 REM GNU toolchain for host build (MSVC linker is not installed on this machine)
 set "RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu"
-set "TARGET_DIR=target\x86_64-pc-windows-gnu\release"
+set "BUILD_TARGET=i686-pc-windows-gnu"
+set "TARGET_DIR=target\%BUILD_TARGET%\release"
 
 REM Check if NSIS is installed
 where makensis >nul 2>nul
@@ -23,7 +24,7 @@ if %errorlevel% neq 0 (
 )
 
 echo Step 1: Building release version...
-cargo build --release
+cargo build --release --target %BUILD_TARGET%
 if %errorlevel% neq 0 (
     echo Failed to build Rust backend
     pause

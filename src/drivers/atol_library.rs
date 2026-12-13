@@ -196,7 +196,7 @@ mod tests {
         let error = load_candidates(&[wrong.clone(), invalid.clone()])
             .err()
             .unwrap();
-        // A stale x86 installation must not prevent loading a later x64 DLL.
+        // An incompatible installation must not prevent loading a matching DLL.
         let system_dll =
             PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\version.dll");
         let loaded = load_candidates(&[wrong.clone(), system_dll]);
