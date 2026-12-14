@@ -155,6 +155,8 @@ type ReportFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type OperatorLoginFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type ResetErrorFn = unsafe extern "C" fn(*mut std::ffi::c_void);
 type GetParamBoolFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32) -> i32;
+type GetParamDoubleFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32) -> f64;
+type SetParamBoolFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32, i32);
 type GetVersionFn = unsafe extern "C" fn() -> *const std::ffi::c_char;
 
 /// FFI wrapper for fptr10.dll
@@ -190,6 +192,8 @@ pub struct Fptr10Library {
     reset_error: Symbol<'static, ResetErrorFn>,
     fn_query_data: Symbol<'static, QueryDataFn>,
     get_version: Symbol<'static, GetVersionFn>,
+    get_param_double: Symbol<'static, GetParamDoubleFn>,
+    set_param_bool: Symbol<'static, SetParamBoolFn>,
 }
 
 unsafe impl Send for Fptr10Library {}
@@ -371,6 +375,10 @@ impl Fptr10Library {
             library_arc.get(b"libfptr_fn_query_data\0").map_err(|e| e.to_string())?) };
         let get_version = unsafe { std::mem::transmute::<Symbol<GetVersionFn>, Symbol<'static, GetVersionFn>>(
             library_arc.get(b"libfptr_get_version_string\0").map_err(|e| e.to_string())?) };
+        let get_param_double = unsafe { std::mem::transmute::<Symbol<GetParamDoubleFn>, Symbol<'static, GetParamDoubleFn>>(
+            library_arc.get(b"libfptr_get_param_double\0").map_err(|e| e.to_string())?) };
+        let set_param_bool = unsafe { std::mem::transmute::<Symbol<SetParamBoolFn>, Symbol<'static, SetParamBoolFn>>(
+            library_arc.get(b"libfptr_set_param_bool\0").map_err(|e| e.to_string())?) };
         let mut handle: *mut std::ffi::c_void = std::ptr::null_mut();
         let result = unsafe { create(&mut handle) };
         
@@ -410,6 +418,8 @@ impl Fptr10Library {
             reset_error,
             fn_query_data,
             get_version,
+            get_param_double,
+            set_param_bool,
         })
     }
     
@@ -606,6 +616,17 @@ impl Fptr10Library {
 
     pub fn fn_query_data(&self) -> Result<(), String> {
         self.document_command(*self.fn_query_data)
+    }
+
+    pub fn get_param_double(&self, param: i32) -> Result<f64, String> {
+        let value = unsafe { (self.get_param_double)(self.handle, param) };
+        self.check_error()?;
+        Ok(value)
+    }
+
+    pub fn set_param_bool(&self, param: i32, value: bool) -> Result<(), String> {
+        unsafe { (self.set_param_bool)(self.handle, param, i32::from(value)) };
+        self.check_error()
     }
 
     pub fn get_param_bool(&self, param: i32) -> Result<bool, String> {

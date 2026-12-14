@@ -11,8 +11,7 @@ use crate::drivers::fptr10_bindings::{
     LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_PARAM_COMMODITY_NAME, LIBFPTR_PARAM_QUANTITY,
     LIBFPTR_PARAM_PRICE, LIBFPTR_PARAM_TAX_TYPE, LIBFPTR_PARAM_PAYMENT_TYPE,
     LIBFPTR_PARAM_PAYMENT_SUM, LIBFPTR_PARAM_PAYMENT_METHOD_TYPE, LIBFPTR_PARAM_PAYMENT_OBJECT,
-    LIBFPTR_PARAM_RECEIPT_NUMBER, LIBFPTR_PARAM_FISCAL_SIGN, LIBFPTR_PARAM_FN_NUMBER,
-    LIBFPTR_PARAM_REGISTRATION_NUMBER,
+    LIBFPTR_PARAM_RECEIPT_NUMBER, LIBFPTR_PARAM_FISCAL_SIGN,
     LIBFPTR_PARAM_CASHIER_NAME, LIBFPTR_PARAM_CASHIER_VATIN,
     LIBFPTR_DT_STATUS, LIBFPTR_DT_SERIAL_NUMBER,
     LIBFPTR_RT_CLOSE_SHIFT, LIBFPTR_RT_X, LIBFPTR_RT_SELL,
@@ -78,6 +77,21 @@ impl AtolDriver {
 
     fn finish_document(fptr: &Fptr10Library) -> DriverResult<()> {
         super::atol_document::finish(fptr).map_err(DriverError::CommandError)
+    }
+
+    fn query_fn(fptr: &Fptr10Library, data_type: u32) -> DriverResult<()> {
+        fptr.reset_error();
+        fptr.set_param_int(65622, data_type).map_err(DriverError::CommandError)?;
+        fptr.fn_query_data().map_err(|e| DriverError::CommandError(
+            format!("Не удалось прочитать документ из ФН; повторно не пробивайте чек: {}", e)))
+    }
+
+    fn validate_fiscal_document(previous: u32, current: u32, expected_sum: f64, actual_sum: f64, sign: &str) -> DriverResult<()> {
+        if current <= previous || !actual_sum.is_finite() || (actual_sum - expected_sum).abs() > 0.011 ||
+            sign.parse::<u64>().ok().filter(|value| *value > 0).is_none() {
+            return Err(DriverError::CommandError("ФН не подтвердил новый чек с ожидаемой суммой; повторно не пробивайте продажу, проверьте последний документ на ККТ".into()));
+        }
+        Ok(())
     }
 
     fn validate_receipt(params: &serde_json::Value) -> DriverResult<()> {
@@ -188,6 +202,15 @@ impl AtolDriver {
             "card" | "electronically" => LIBFPTR_PT_ELECTRONICALLY,
             _ => LIBFPTR_PT_ELECTRONICALLY,
         };
+        let print_on_tape = match self.connection_params.as_ref().map(|p| p.print_receipt_on_tape.as_str()) {
+            Some("never_print" | "Не печатать") => false,
+            Some("always_print") => true,
+            _ => params.get("print_on_tape").and_then(|v| v.as_bool()).unwrap_or(true),
+        };
+
+        Self::query_fn(fptr, 5)?; // FNDT_LAST_DOCUMENT; includes reports, not only receipts.
+        let previous_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
+            .map_err(DriverError::CommandError)?;
         
         fptr.set_param_int(LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_RT_SELL as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set receipt type: {}", e)))?;
@@ -195,6 +218,7 @@ impl AtolDriver {
         super::atol_document::open_receipt(fptr, || {
             fptr.reset_error();
             fptr.set_param_int(LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_RT_SELL as u32)?;
+            fptr.set_param_bool(65572, !print_on_tape)?; // RECEIPT_ELECTRONICALLY
             fptr.open_receipt()
         })
             .map_err(|e| DriverError::CommandError(format!("Failed to open receipt: {}", e)))?;
@@ -320,11 +344,17 @@ impl AtolDriver {
                 .map(|e| format!("Failed to close receipt: {}; ", e)).unwrap_or_default(), error)));
         }
         
+        // checkDocumentClosed returns document flags; it does not populate FN receipt requisites.
+        Self::query_fn(fptr, 4)?; // FNDT_LAST_RECEIPT
         let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
         
-        let fiscal_sign = fptr.get_param_int(LIBFPTR_PARAM_FISCAL_SIGN)
+        let fiscal_sign = fptr.get_param_str(LIBFPTR_PARAM_FISCAL_SIGN)
             .map_err(|e| DriverError::CommandError(format!("Failed to get fiscal sign: {}", e)))?;
+
+        let fiscal_sum = fptr.get_param_double(crate::drivers::fptr10_bindings::LIBFPTR_PARAM_RECEIPT_SUM)
+            .map_err(DriverError::CommandError)?;
+        Self::validate_fiscal_document(previous_document_number, fiscal_document_number, total, fiscal_sum, &fiscal_sign)?;
         
         let receipt_number = fptr.get_param_int(LIBFPTR_PARAM_RECEIPT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get receipt number: {}", e)))?;
@@ -338,8 +368,10 @@ impl AtolDriver {
         let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get shift number: {}", e)))?;
         
-        let fn_number = fptr.get_param_str(LIBFPTR_PARAM_FN_NUMBER).ok();
-        let registration_number = fptr.get_param_str(LIBFPTR_PARAM_REGISTRATION_NUMBER).ok();
+        Self::query_fn(fptr, 2)?; // FNDT_FN_INFO
+        let fn_number = fptr.get_param_str(LIBFPTR_PARAM_SERIAL_NUMBER).ok();
+        Self::query_fn(fptr, 3)?; // FNDT_LAST_REGISTRATION
+        let registration_number = fptr.get_param_str(1037).ok(); // RNM fiscal tag
         
         let execution_time = start_time.elapsed().as_millis() as i64;
         
@@ -365,6 +397,8 @@ impl AtolDriver {
             "fn_number": fn_number.unwrap_or_else(|| String::new()),
             "registration_number": registration_number.unwrap_or_else(|| String::new()),
             "qr_code": qr_code
+            ,"print_on_tape": print_on_tape
+            ,"requisites_source": "fn_last_receipt"
         });
 
         Ok(CommandResult::success(result_data, execution_time))
@@ -566,6 +600,15 @@ impl AtolDriver {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fiscal_confirmation_requires_new_document_sum_and_sign() {
+        assert!(AtolDriver::validate_fiscal_document(100, 101, 1.0, 1.0, "4294967295").is_ok());
+        for (previous, current, sum, sign) in [(100, 100, 1.0, "123"), (100, 0, 1.0, "123"),
+            (100, 101, 2.0, "123"), (100, 101, 1.0, "0"), (100, 101, 1.0, "")] {
+            assert!(AtolDriver::validate_fiscal_document(previous, current, 1.0, sum, sign).is_err());
+        }
+    }
 
     #[test]
     fn receipt_is_validated_before_opening_document() {
