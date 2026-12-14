@@ -42,6 +42,28 @@ pub fn finish(driver: &impl DocumentDriver) -> Result<(), String> {
     Ok(())
 }
 
+// Only error 82 proves this open attempt did not create a new receipt.
+// A closed document can belong to the previous sale: never refiscalize it.
+pub fn open_receipt(driver: &impl DocumentDriver, mut open: impl FnMut() -> Result<(), String>) -> Result<(), String> {
+    match open() {
+        Ok(()) => Ok(()),
+        Err(error) if error.contains("error 82:") => {
+            let (closed, printed) = driver.state().map_err(|e|
+                format!("{}; Не удалось проверить предыдущий документ; повторно не пробивайте чек: {}", error, e))?;
+            if closed {
+                if !printed {
+                    driver.continue_print().map_err(|e|
+                        format!("Предыдущий документ фискализирован; не удалось допечатать: {}; повторно не пробивайте чек", e))?;
+                }
+                return Err("Предыдущий документ уже фискализирован. Проверьте его перед повторным пробитием продажи".into());
+            }
+            driver.cancel().map_err(|e| format!("{}; Не удалось отменить незавершённый чек: {}", error, e))?;
+            open().map_err(|e| format!("Незавершённый чек отменён, но новый чек не открылся: {}", e))
+        }
+        Err(error) => Err(error),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +129,47 @@ mod tests {
         finish(&driver).unwrap();
         assert!(!driver.cancelled.get());
         assert!(!driver.continued.get());
+    }
+
+    #[test]
+    fn sale_cancels_open_document_and_retries_open_once() {
+        let driver = Fake::new(Ok((false, false)));
+        let mut attempts = 0;
+        open_receipt(&driver, || {
+            attempts += 1;
+            if attempts == 1 { Err("Atol driver error 82: Документ открыт".into()) }
+            else { assert!(driver.cancelled.get()); Ok(()) }
+        }).unwrap();
+        assert_eq!(attempts, 2);
+    }
+
+    #[test]
+    fn sale_never_reopens_fiscalized_document() {
+        let driver = Fake::new(Ok((true, false)));
+        let mut attempts = 0;
+        assert!(open_receipt(&driver, || { attempts += 1; Err("Atol driver error 82: Документ открыт".into()) }).is_err());
+        assert_eq!(attempts, 1);
+        assert!(!driver.cancelled.get());
+        assert!(driver.continued.get());
+    }
+
+    #[test]
+    fn sale_does_not_retry_unknown_state_or_other_errors() {
+        for (state, error) in [(Err("Нет связи".into()), "Atol driver error 82: Документ открыт"),
+            (Ok((false, false)), "Atol driver error 2: Нет связи")] {
+            let driver = Fake::new(state);
+            let mut attempts = 0;
+            assert!(open_receipt(&driver, || { attempts += 1; Err(error.into()) }).is_err());
+            assert_eq!(attempts, 1);
+            assert!(!driver.cancelled.get());
+        }
+    }
+
+    #[test]
+    fn sale_does_not_loop_when_open_still_fails() {
+        let driver = Fake::new(Ok((false, false)));
+        let mut attempts = 0;
+        assert!(open_receipt(&driver, || { attempts += 1; Err("Atol driver error 82: Документ открыт".into()) }).is_err());
+        assert_eq!(attempts, 2);
     }
 }

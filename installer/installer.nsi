@@ -32,11 +32,11 @@
 ;--------------------------------
 ;Version Information
 
-  VIProductVersion "0.1.8.0"
+  VIProductVersion "0.1.9.0"
   VIAddVersionKey "ProductName" "VIRSTAK KKM Server"
   VIAddVersionKey "CompanyName" "VIRSTAK"
-  VIAddVersionKey "FileVersion" "0.1.8.0"
-  VIAddVersionKey "ProductVersion" "0.1.8.0"
+  VIAddVersionKey "FileVersion" "0.1.9.0"
+  VIAddVersionKey "ProductVersion" "0.1.9.0"
   VIAddVersionKey "FileDescription" "VIRSTAK KKM Server"
   VIAddVersionKey "LegalCopyright" "VIRSTAK"
 
@@ -130,7 +130,7 @@ settings_exist:
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "DisplayIcon" "$INSTDIR\open-kkm-server.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "Publisher" "OpenKKM Team"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "DisplayVersion" "0.1.8"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "DisplayVersion" "0.1.9"
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "NoModify" 1
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "NoRepair" 1
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenKKMServer" "EstimatedSize" 50000

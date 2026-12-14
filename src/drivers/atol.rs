@@ -187,7 +187,11 @@ impl AtolDriver {
         fptr.set_param_int(LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_RT_SELL as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set receipt type: {}", e)))?;
         
-        fptr.open_receipt()
+        super::atol_document::open_receipt(fptr, || {
+            fptr.reset_error();
+            fptr.set_param_int(LIBFPTR_PARAM_RECEIPT_TYPE, LIBFPTR_RT_SELL as u32)?;
+            fptr.open_receipt()
+        })
             .map_err(|e| DriverError::CommandError(format!("Failed to open receipt: {}", e)))?;
 
         let registration_result: DriverResult<()> = (|| {
