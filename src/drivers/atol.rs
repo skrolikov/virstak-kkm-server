@@ -68,6 +68,40 @@ impl AtolDriver {
         lower.contains("error 73") || lower.contains("смена закрыта")
     }
 
+    fn is_shift_already_open_error(error: &str) -> bool {
+        error.contains("error 83:") || error.to_lowercase().contains("смена открыта")
+    }
+
+    fn recover_document(fptr: &Fptr10Library) -> DriverResult<()> {
+        super::atol_document::recover(fptr).map_err(DriverError::CommandError)
+    }
+
+    fn finish_document(fptr: &Fptr10Library) -> DriverResult<()> {
+        super::atol_document::finish(fptr).map_err(DriverError::CommandError)
+    }
+
+    fn validate_receipt(params: &serde_json::Value) -> DriverResult<()> {
+        let items = params.get("items").and_then(|v| v.as_array())
+            .filter(|v| !v.is_empty()).ok_or_else(|| DriverError::InvalidParameters("Чек должен содержать позиции".into()))?;
+        let total = params.get("total").and_then(|v| v.as_f64())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .ok_or_else(|| DriverError::InvalidParameters("Некорректная сумма чека".into()))?;
+        let mut sum = 0.0;
+        for (index, item) in items.iter().enumerate() {
+            let name = item.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let quantity = item.get("quantity").and_then(|v| v.as_f64()).unwrap_or(f64::NAN);
+            let price = item.get("price").and_then(|v| v.as_f64()).unwrap_or(f64::NAN);
+            if name.trim().is_empty() || !quantity.is_finite() || quantity <= 0.0 || !price.is_finite() || price < 0.0 {
+                return Err(DriverError::InvalidParameters(format!("Некорректная позиция {}", index + 1)));
+            }
+            sum += (quantity * price * 100.0).round() / 100.0;
+        }
+        if !sum.is_finite() || (sum - total).abs() > 0.011 {
+            return Err(DriverError::InvalidParameters("Сумма позиций не совпадает с суммой чека".into()));
+        }
+        Ok(())
+    }
+
     fn extract_non_empty_string(params: &serde_json::Value, key: &str) -> Option<String> {
         params
             .get(key)
@@ -124,6 +158,7 @@ impl AtolDriver {
     }
 
     async fn execute_print_receipt(&mut self, params: serde_json::Value) -> DriverResult<CommandResult> {
+        Self::validate_receipt(&params)?;
         tracing::info!("Atol: Printing receipt with params: {:?}", params);
         
         let fptr = self.fptr.as_ref()
@@ -154,7 +189,8 @@ impl AtolDriver {
         
         fptr.open_receipt()
             .map_err(|e| DriverError::CommandError(format!("Failed to open receipt: {}", e)))?;
-        
+
+        let registration_result: DriverResult<()> = (|| {
         for (index, item) in items.iter().enumerate() {
             let name = item.get("name")
                 .and_then(|v| v.as_str())
@@ -257,9 +293,22 @@ impl AtolDriver {
         
         fptr.payment()
             .map_err(|e| DriverError::CommandError(format!("Failed to process payment: {}", e)))?;
-        
-        fptr.close_receipt()
-            .map_err(|e| DriverError::CommandError(format!("Failed to close receipt: {}", e)))?;
+        Ok(())
+        })();
+        if let Err(error) = registration_result {
+            if let Err(recovery) = Self::recover_document(fptr) {
+                return Err(DriverError::CommandError(format!("{}; {}", error, recovery)));
+            }
+            return Err(error);
+        }
+
+        // A close error can be a paper failure after successful fiscalization.
+        // Check the FN state before deciding whether this receipt failed.
+        let close_error = fptr.close_receipt().err();
+        if let Err(error) = Self::finish_document(fptr) {
+            return Err(DriverError::CommandError(format!("{}{}", close_error
+                .map(|e| format!("Failed to close receipt: {}; ", e)).unwrap_or_default(), error)));
+        }
         
         let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
@@ -319,8 +368,16 @@ impl AtolDriver {
         
         let start_time = std::time::Instant::now();
         
-        fptr.open_shift()
-            .map_err(|e| DriverError::CommandError(format!("Failed to open shift: {}", e)))?;
+        let mut already_open = false;
+        if let Err(error) = fptr.open_shift() {
+            if !Self::is_shift_already_open_error(&error) {
+                return Err(DriverError::CommandError(format!("Failed to open shift: {}", error)));
+            }
+            already_open = true;
+            fptr.reset_error();
+        } else {
+            Self::finish_document(fptr)?;
+        }
         
         fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, LIBFPTR_DT_STATUS as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set data type: {}", e)))?;
@@ -336,6 +393,7 @@ impl AtolDriver {
         let result_data = json!({
             "shift_number": shift_number,
             "shift_opened": true,
+            "already_open": already_open,
             "datetime": Utc::now().to_rfc3339()
         });
 
@@ -350,6 +408,10 @@ impl AtolDriver {
         
         let start_time = std::time::Instant::now();
         let print_on_tape = self.resolve_close_shift_print_on_tape();
+
+        // Recover a receipt left by an interrupted command before the Z report.
+        // This does not create a new receipt or refiscalize a closed document.
+        Self::recover_document(fptr)?;
         
         fptr.set_param_int(LIBFPTR_PARAM_REPORT_TYPE, LIBFPTR_RT_CLOSE_SHIFT as u32)
             .map_err(|e| DriverError::CommandError(format!("Failed to set report type: {}", e)))?;
@@ -375,6 +437,8 @@ impl AtolDriver {
             }
             return Err(DriverError::CommandError(format!("Failed to close shift: {}", e)));
         }
+
+        Self::finish_document(fptr)?;
         
         let fiscal_document_number = fptr.get_param_int(LIBFPTR_PARAM_DOCUMENT_NUMBER)
             .map_err(|e| DriverError::CommandError(format!("Failed to get document number: {}", e)))?;
@@ -456,6 +520,30 @@ impl AtolDriver {
         });
 
         Ok(CommandResult::success(result_data, 200))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn receipt_is_validated_before_opening_document() {
+        for params in [
+            json!({"items":[],"total":1}),
+            json!({"items":[{"name":"Товар","quantity":1}],"total":1}),
+            json!({"items":[{"name":"Товар","quantity":1,"price":2}],"total":1}),
+            json!({"items":[{"name":"Товар","quantity":0,"price":1}],"total":1}),
+        ] {
+            assert!(AtolDriver::validate_receipt(&params).is_err());
+        }
+        assert!(AtolDriver::validate_receipt(&json!({"items":[{"name":"Товар","quantity":1,"price":1}],"total":1})).is_ok());
+    }
+
+    #[test]
+    fn already_open_shift_is_recognized_without_hiding_document_errors() {
+        assert!(AtolDriver::is_shift_already_open_error("Atol driver error 83: Смена открыта, операция невозможна"));
+        assert!(!AtolDriver::is_shift_already_open_error("Atol driver error 82: Документ открыт"));
     }
 }
 
@@ -709,7 +797,7 @@ impl DeviceDriver for AtolDriver {
 
         let shift_state = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_STATE)
             .unwrap_or(0);
-        let shift_opened = shift_state == 1;
+        let shift_opened = shift_state == 1 || shift_state == 2;
 
         let shift_number = fptr.get_param_int(LIBFPTR_PARAM_SHIFT_NUMBER).ok();
 

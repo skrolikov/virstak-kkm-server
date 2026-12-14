@@ -4,6 +4,8 @@ use std::os::windows::ffi::OsStrExt;
 use std::sync::Arc;
 
 pub const LIBFPTR_OK: i32 = 0;
+pub const LIBFPTR_PARAM_DOCUMENT_CLOSED: i32 = 65644;
+pub const LIBFPTR_PARAM_DOCUMENT_PRINTED: i32 = 65709;
 pub const LIBFPTR_PARAM_DATA_TYPE: i32 = 65587;
 pub const LIBFPTR_PARAM_SERIAL_NUMBER: i32 = 65559;
 pub const LIBFPTR_PARAM_MODEL_NAME: i32 = 65603;
@@ -23,8 +25,8 @@ pub const LIBFPTR_PARAM_PRICE: i32 = 65632;
 pub const LIBFPTR_PARAM_TAX_TYPE: i32 = 65569;
 pub const LIBFPTR_PARAM_PAYMENT_TYPE: i32 = 65564;
 pub const LIBFPTR_PARAM_PAYMENT_SUM: i32 = 65565;
-pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 65610;
-pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 65611;
+pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 1214;
+pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 1212;
 pub const LIBFPTR_PARAM_FN_NUMBER: i32 = 65893;
 pub const LIBFPTR_PARAM_CASHIER_NAME: i32 = 1021;
 pub const LIBFPTR_PARAM_CASHIER_VATIN: i32 = 1203;
@@ -69,12 +71,12 @@ pub const LIBFPTR_TAX_VAT10_110: i32 = 4;
 pub const LIBFPTR_TAX_VAT20_120: i32 = 8;
 pub const LIBFPTR_TAX_VAT22_122: i32 = 14;
 
-pub const LIBFPTR_PMT_FULL_PAYMENT: i32 = 1;
+pub const LIBFPTR_PMT_FULL_PAYMENT: i32 = 4;
 pub const LIBFPTR_PMT_PREPAYMENT: i32 = 2;
 pub const LIBFPTR_PMT_ADVANCE: i32 = 3;
-pub const LIBFPTR_PMT_CREDIT: i32 = 4;
+pub const LIBFPTR_PMT_CREDIT: i32 = 6;
 pub const LIBFPTR_PMT_PARTIAL_PAYMENT: i32 = 5;
-pub const LIBFPTR_PMT_CREDIT_PAYMENT: i32 = 6;
+pub const LIBFPTR_PMT_CREDIT_PAYMENT: i32 = 7;
 
 pub const LIBFPTR_PO_COMMODITY: i32 = 1;
 pub const LIBFPTR_PO_SERVICE: i32 = 2;
@@ -151,6 +153,8 @@ type CloseReceiptFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type OpenShiftFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type ReportFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type OperatorLoginFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
+type ResetErrorFn = unsafe extern "C" fn(*mut std::ffi::c_void);
+type GetParamBoolFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32) -> i32;
 
 /// FFI wrapper for fptr10.dll
 pub struct Fptr10Library {
@@ -178,6 +182,11 @@ pub struct Fptr10Library {
     open_shift: Symbol<'static, OpenShiftFn>,
     report: Symbol<'static, ReportFn>,
     operator_login: Symbol<'static, OperatorLoginFn>,
+    cancel_receipt: Symbol<'static, CloseReceiptFn>,
+    check_document_closed: Symbol<'static, CloseReceiptFn>,
+    continue_print: Symbol<'static, CloseReceiptFn>,
+    get_param_bool: Symbol<'static, GetParamBoolFn>,
+    reset_error: Symbol<'static, ResetErrorFn>,
 }
 
 unsafe impl Send for Fptr10Library {}
@@ -345,6 +354,16 @@ impl Fptr10Library {
         let report: Symbol<'static, ReportFn> = unsafe { std::mem::transmute(report) };
         let operator_login: Symbol<'static, OperatorLoginFn> = unsafe { std::mem::transmute(operator_login) };
         
+        let cancel_receipt = unsafe { std::mem::transmute::<Symbol<CloseReceiptFn>, Symbol<'static, CloseReceiptFn>>(
+            library_arc.get(b"libfptr_cancel_receipt\0").map_err(|e| e.to_string())?) };
+        let check_document_closed = unsafe { std::mem::transmute::<Symbol<CloseReceiptFn>, Symbol<'static, CloseReceiptFn>>(
+            library_arc.get(b"libfptr_check_document_closed\0").map_err(|e| e.to_string())?) };
+        let continue_print = unsafe { std::mem::transmute::<Symbol<CloseReceiptFn>, Symbol<'static, CloseReceiptFn>>(
+            library_arc.get(b"libfptr_continue_print\0").map_err(|e| e.to_string())?) };
+        let get_param_bool = unsafe { std::mem::transmute::<Symbol<GetParamBoolFn>, Symbol<'static, GetParamBoolFn>>(
+            library_arc.get(b"libfptr_get_param_bool\0").map_err(|e| e.to_string())?) };
+        let reset_error = unsafe { std::mem::transmute::<Symbol<ResetErrorFn>, Symbol<'static, ResetErrorFn>>(
+            library_arc.get(b"libfptr_reset_error\0").map_err(|e| e.to_string())?) };
         let mut handle: *mut std::ffi::c_void = std::ptr::null_mut();
         let result = unsafe { create(&mut handle) };
         
@@ -377,6 +396,11 @@ impl Fptr10Library {
             open_shift,
             report,
             operator_login,
+            cancel_receipt,
+            check_document_closed,
+            continue_print,
+            get_param_bool,
+            reset_error,
         })
     }
     
@@ -559,6 +583,38 @@ impl Fptr10Library {
             self.check_error()?;
         }
         Ok(())
+    }
+
+    pub fn reset_error(&self) {
+        unsafe { (self.reset_error)(self.handle) };
+    }
+
+    pub fn get_param_bool(&self, param: i32) -> Result<bool, String> {
+        let value = unsafe { (self.get_param_bool)(self.handle, param) != 0 };
+        self.check_error()?;
+        Ok(value)
+    }
+
+    fn document_command(&self, command: CloseReceiptFn) -> Result<(), String> {
+        self.reset_error();
+        let result = unsafe { command(self.handle) };
+        if result != LIBFPTR_OK {
+            self.check_error()?;
+            return Err(format!("Atol document command failed: {}", result));
+        }
+        Ok(())
+    }
+
+    pub fn cancel_receipt(&self) -> Result<(), String> {
+        self.document_command(*self.cancel_receipt)
+    }
+
+    pub fn check_document_closed(&self) -> Result<(), String> {
+        self.document_command(*self.check_document_closed)
+    }
+
+    pub fn continue_print(&self) -> Result<(), String> {
+        self.document_command(*self.continue_print)
     }
 
     /// Login operator (cashier)
