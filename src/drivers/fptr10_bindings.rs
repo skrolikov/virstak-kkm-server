@@ -155,6 +155,7 @@ type ReportFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type OperatorLoginFn = unsafe extern "C" fn(*mut std::ffi::c_void) -> i32;
 type ResetErrorFn = unsafe extern "C" fn(*mut std::ffi::c_void);
 type GetParamBoolFn = unsafe extern "C" fn(*mut std::ffi::c_void, i32) -> i32;
+type GetVersionFn = unsafe extern "C" fn() -> *const std::ffi::c_char;
 
 /// FFI wrapper for fptr10.dll
 pub struct Fptr10Library {
@@ -187,6 +188,8 @@ pub struct Fptr10Library {
     continue_print: Symbol<'static, CloseReceiptFn>,
     get_param_bool: Symbol<'static, GetParamBoolFn>,
     reset_error: Symbol<'static, ResetErrorFn>,
+    fn_query_data: Symbol<'static, QueryDataFn>,
+    get_version: Symbol<'static, GetVersionFn>,
 }
 
 unsafe impl Send for Fptr10Library {}
@@ -364,6 +367,10 @@ impl Fptr10Library {
             library_arc.get(b"libfptr_get_param_bool\0").map_err(|e| e.to_string())?) };
         let reset_error = unsafe { std::mem::transmute::<Symbol<ResetErrorFn>, Symbol<'static, ResetErrorFn>>(
             library_arc.get(b"libfptr_reset_error\0").map_err(|e| e.to_string())?) };
+        let fn_query_data = unsafe { std::mem::transmute::<Symbol<QueryDataFn>, Symbol<'static, QueryDataFn>>(
+            library_arc.get(b"libfptr_fn_query_data\0").map_err(|e| e.to_string())?) };
+        let get_version = unsafe { std::mem::transmute::<Symbol<GetVersionFn>, Symbol<'static, GetVersionFn>>(
+            library_arc.get(b"libfptr_get_version_string\0").map_err(|e| e.to_string())?) };
         let mut handle: *mut std::ffi::c_void = std::ptr::null_mut();
         let result = unsafe { create(&mut handle) };
         
@@ -401,6 +408,8 @@ impl Fptr10Library {
             continue_print,
             get_param_bool,
             reset_error,
+            fn_query_data,
+            get_version,
         })
     }
     
@@ -587,6 +596,16 @@ impl Fptr10Library {
 
     pub fn reset_error(&self) {
         unsafe { (self.reset_error)(self.handle) };
+    }
+
+    pub fn driver_version(&self) -> String {
+        let ptr = unsafe { (self.get_version)() };
+        if ptr.is_null() { return String::new(); }
+        unsafe { std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned() }
+    }
+
+    pub fn fn_query_data(&self) -> Result<(), String> {
+        self.document_command(*self.fn_query_data)
     }
 
     pub fn get_param_bool(&self, param: i32) -> Result<bool, String> {

@@ -88,6 +88,11 @@ impl AtolDriver {
             .ok_or_else(|| DriverError::InvalidParameters("Некорректная сумма чека".into()))?;
         let mut sum = 0.0;
         for (index, item) in items.iter().enumerate() {
+            let vat = item.get("vat_type").and_then(|v| v.as_str()).unwrap_or("");
+            if !matches!(vat, "department" | "no_vat" | "vat0" | "vat5" | "vat7" | "vat10" | "vat20" | "vat22" |
+                "vat110" | "vat120" | "vat122" | "vat105" | "vat107" | "vat18" | "vat118" | "vat10_110" | "vat20_120" | "vat22_122") {
+                return Err(DriverError::InvalidParameters(format!("Позиция {}: укажите ставку НДС или налоговую группу ККТ", index + 1)));
+            }
             let name = item.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let quantity = item.get("quantity").and_then(|v| v.as_f64()).unwrap_or(f64::NAN);
             let price = item.get("price").and_then(|v| v.as_f64()).unwrap_or(f64::NAN);
@@ -230,6 +235,7 @@ impl AtolDriver {
                 "vat20_120" => LIBFPTR_TAX_VAT20_120,
                 "vat22_122" => LIBFPTR_TAX_VAT22_122,
                 "no_vat" => LIBFPTR_TAX_NO,
+                "department" => 0,
                 _ => LIBFPTR_TAX_VAT22,
             };
             
@@ -525,6 +531,36 @@ impl AtolDriver {
 
         Ok(CommandResult::success(result_data, 200))
     }
+
+    async fn get_tax_info(&mut self) -> DriverResult<CommandResult> {
+        let fptr = self.fptr.as_ref().ok_or(DriverError::NotConnected)?;
+        let mut warnings = Vec::<String>::new();
+        let firmware = (|| -> Result<String, String> {
+            fptr.reset_error();
+            fptr.set_param_int(LIBFPTR_PARAM_DATA_TYPE, 2)?; // DT_UNIT_VERSION
+            fptr.set_param_int(65609, 0)?; // UNIT_TYPE = UT_FIRMWARE
+            fptr.query_data()?;
+            fptr.get_param_str(65604) // UNIT_VERSION
+        })();
+        if let Err(error) = &firmware { warnings.push(format!("Не удалось прочитать прошивку: {}", error)); }
+        let taxation = (|| -> Result<u32, String> {
+            fptr.reset_error();
+            fptr.set_param_int(65622, 3)?; // FN_DATA_TYPE = FNDT_LAST_REGISTRATION
+            fptr.fn_query_data()?;
+            fptr.get_param_int(1062) // registered taxation systems bitmask
+        })();
+        if let Err(error) = &taxation { warnings.push(format!("Не удалось прочитать СНО: {}", error)); }
+        fptr.reset_error();
+        Ok(CommandResult::success(json!({
+            "driverVersion": fptr.driver_version(),
+            "firmwareVersion": firmware.ok(),
+            "taxationSystems": taxation.ok(),
+            "vatSelection": "department",
+            "vatSelectionDescription": "Режим department применяет ставку налоговой группы ККТ. СНО из регистрации не определяет НДС каждого товара.",
+            "supportedVatRates": serde_json::Value::Null,
+            "warnings": warnings,
+        }), 0))
+    }
 }
 
 #[cfg(test)]
@@ -541,7 +577,9 @@ mod tests {
         ] {
             assert!(AtolDriver::validate_receipt(&params).is_err());
         }
-        assert!(AtolDriver::validate_receipt(&json!({"items":[{"name":"Товар","quantity":1,"price":1}],"total":1})).is_ok());
+        assert!(AtolDriver::validate_receipt(&json!({"items":[{"name":"Товар","quantity":1,"price":1,"vat_type":"vat20"}],"total":1})).is_ok());
+        assert!(AtolDriver::validate_receipt(&json!({"items":[{"name":"Товар","quantity":1,"price":1,"vat_type":"department"}],"total":1})).is_ok());
+        assert!(AtolDriver::validate_receipt(&json!({"items":[{"name":"Товар","quantity":1,"price":1,"vat_type":"vat21"}],"total":1})).is_err());
     }
 
     #[test]
@@ -569,6 +607,7 @@ impl DeviceDriver for AtolDriver {
                 "cash_out".to_string(),
                 "get_status".to_string(),
                 "get_serial_number".to_string(),
+                "get_tax_info".to_string(),
             ],
         }
     }
@@ -726,6 +765,7 @@ impl DeviceDriver for AtolDriver {
             "x_report" => self.execute_x_report(params).await,
             "z_report" => self.execute_close_shift(params).await, // Z-report is similar to close shift
             "get_serial_number" => self.get_serial_number().await,
+            "get_tax_info" => self.get_tax_info().await,
             cmd => Err(DriverError::CommandError(format!(
                 "Unsupported command: {}",
                 cmd

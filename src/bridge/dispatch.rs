@@ -11,6 +11,7 @@ const ALLOWED: &[&str] = &[
     "x_report",
     "z_report",
     "get_serial_number",
+    "get_tax_info",
 ];
 
 pub fn allowed(command: &str) -> bool {
