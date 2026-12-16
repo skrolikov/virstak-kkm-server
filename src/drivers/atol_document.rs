@@ -6,6 +6,17 @@ pub trait DocumentDriver {
     fn continue_print(&self) -> Result<(), String>;
 }
 
+fn cancel_unfinished(driver: &impl DocumentDriver) -> Result<(), String> {
+    match driver.cancel() {
+        Ok(()) => Ok(()),
+        // ATOL reports 81 when the document was already closed between the
+        // state query and cancel. That is an idempotent outcome: do not let a
+        // stale document state prevent the caller from issuing the Z report.
+        Err(error) if error.contains("error 81:") || error.to_lowercase().contains("документ закрыт") => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
 impl DocumentDriver for Fptr10Library {
     fn state(&self) -> Result<(bool, bool), String> {
         self.check_document_closed()?;
@@ -20,7 +31,7 @@ pub fn recover(driver: &impl DocumentDriver) -> Result<(), String> {
     let (closed, printed) = driver.state().map_err(|e|
         format!("Не удалось проверить документ; повторно не пробивайте чек: {}", e))?;
     if !closed {
-        driver.cancel().map_err(|e| format!("Не удалось отменить незавершённый чек: {}", e))?;
+        cancel_unfinished(driver).map_err(|e| format!("Не удалось отменить незавершённый чек: {}", e))?;
     } else if !printed {
         driver.continue_print().map_err(|e|
             format!("Документ фискализирован, но не допечатан; повторно не пробивайте чек: {}", e))?;
@@ -32,7 +43,7 @@ pub fn finish(driver: &impl DocumentDriver) -> Result<(), String> {
     let (closed, printed) = driver.state().map_err(|e|
         format!("Не удалось подтвердить закрытие документа; повторно не пробивайте чек: {}", e))?;
     if !closed {
-        driver.cancel()?;
+        cancel_unfinished(driver)?;
         return Err("Документ не закрыт; незавершённый чек отменён".into());
     }
     if !printed {
@@ -57,7 +68,7 @@ pub fn open_receipt(driver: &impl DocumentDriver, mut open: impl FnMut() -> Resu
                 }
                 return Err("Предыдущий документ уже фискализирован. Проверьте его перед повторным пробитием продажи".into());
             }
-            driver.cancel().map_err(|e| format!("{}; Не удалось отменить незавершённый чек: {}", error, e))?;
+            cancel_unfinished(driver).map_err(|e| format!("{}; Не удалось отменить незавершённый чек: {}", error, e))?;
             open().map_err(|e| format!("Незавершённый чек отменён, но новый чек не открылся: {}", e))
         }
         Err(error) => Err(error),

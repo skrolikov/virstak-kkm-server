@@ -221,7 +221,16 @@ impl AtolDriver {
             fptr.set_param_bool(65572, !print_on_tape)?; // RECEIPT_ELECTRONICALLY
             fptr.open_receipt()
         })
-            .map_err(|e| DriverError::CommandError(format!("Failed to open receipt: {}", e)))?;
+            .map_err(|e| {
+                if e.contains("error 68:") || e.to_lowercase().contains("смена превысила 24 часа") {
+                    DriverError::CommandError(format!(
+                        "Смена ККТ старше 24 часов. Сначала выполните закрытие смены (Z-отчёт), затем повторите печать чека. Ошибка ATOL: {}",
+                        e
+                    ))
+                } else {
+                    DriverError::CommandError(format!("Failed to open receipt: {}", e))
+                }
+            })?;
 
         let registration_result: DriverResult<()> = (|| {
         for (index, item) in items.iter().enumerate() {
