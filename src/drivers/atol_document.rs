@@ -4,6 +4,7 @@ pub trait DocumentDriver {
     fn state(&self) -> Result<(bool, bool), String>;
     fn cancel(&self) -> Result<(), String>;
     fn continue_print(&self) -> Result<(), String>;
+    fn reset_error(&self);
 }
 
 fn cancel_unfinished(driver: &impl DocumentDriver) -> Result<(), String> {
@@ -12,7 +13,12 @@ fn cancel_unfinished(driver: &impl DocumentDriver) -> Result<(), String> {
         // ATOL reports 81 when the document was already closed between the
         // state query and cancel. That is an idempotent outcome: do not let a
         // stale document state prevent the caller from issuing the Z report.
-        Err(error) if error.contains("error 81:") || error.to_lowercase().contains("документ закрыт") => Ok(()),
+        Err(error) if error.contains("error 81:") || error.to_lowercase().contains("документ закрыт") => {
+            // libfptr keeps the last error until reset. Clear the expected 81
+            // so the next set_param/report call is not rejected using it.
+            driver.reset_error();
+            Ok(())
+        }
         Err(error) => Err(error),
     }
 }
@@ -25,6 +31,7 @@ impl DocumentDriver for Fptr10Library {
     }
     fn cancel(&self) -> Result<(), String> { self.cancel_receipt() }
     fn continue_print(&self) -> Result<(), String> { self.continue_print() }
+    fn reset_error(&self) { self.reset_error() }
 }
 
 pub fn recover(driver: &impl DocumentDriver) -> Result<(), String> {
@@ -84,11 +91,12 @@ mod tests {
         state: Result<(bool, bool), String>,
         cancelled: Cell<bool>,
         continued: Cell<bool>,
+        error_reset: Cell<bool>,
         paper_error: bool,
     }
     impl Fake {
         fn new(state: Result<(bool, bool), String>) -> Self {
-            Self { state, cancelled: Cell::new(false), continued: Cell::new(false), paper_error: false }
+            Self { state, cancelled: Cell::new(false), continued: Cell::new(false), error_reset: Cell::new(false), paper_error: false }
         }
     }
     impl DocumentDriver for Fake {
@@ -98,6 +106,7 @@ mod tests {
             self.continued.set(true);
             if self.paper_error { Err("Нет бумаги".into()) } else { Ok(()) }
         }
+        fn reset_error(&self) { self.error_reset.set(true); }
     }
     #[test]
     fn unfinished_receipt_is_cancelled_before_z_report() {
@@ -105,6 +114,20 @@ mod tests {
         recover(&driver).unwrap();
         assert!(driver.cancelled.get());
         assert!(!driver.continued.get());
+    }
+    #[test]
+    fn already_closed_document_error_is_cleared_before_z_report_setup() {
+        struct ClosedDuringCancel(Fake);
+        impl DocumentDriver for ClosedDuringCancel {
+            fn state(&self) -> Result<(bool, bool), String> { Ok((false, false)) }
+            fn cancel(&self) -> Result<(), String> { Err("Atol driver error 81: Документ закрыт - операция невозможна".into()) }
+            fn continue_print(&self) -> Result<(), String> { Ok(()) }
+            fn reset_error(&self) { self.0.reset_error(); }
+        }
+
+        let driver = ClosedDuringCancel(Fake::new(Ok((false, false))));
+        recover(&driver).unwrap();
+        assert!(driver.0.error_reset.get());
     }
     #[test]
     fn fiscalized_receipt_is_only_reprinted() {
