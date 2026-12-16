@@ -25,8 +25,10 @@ pub const LIBFPTR_PARAM_PRICE: i32 = 65632;
 pub const LIBFPTR_PARAM_TAX_TYPE: i32 = 65569;
 pub const LIBFPTR_PARAM_PAYMENT_TYPE: i32 = 65564;
 pub const LIBFPTR_PARAM_PAYMENT_SUM: i32 = 65565;
-pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 1214;
-pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 1212;
+// These are libfptr parameter IDs. 1214/1212 are fiscal tag numbers, not
+// parameter IDs; passing the tag number makes ATOL try to program it directly.
+pub const LIBFPTR_PARAM_PAYMENT_METHOD_TYPE: i32 = 65610;
+pub const LIBFPTR_PARAM_PAYMENT_OBJECT: i32 = 65611;
 pub const LIBFPTR_PARAM_FN_NUMBER: i32 = 65893;
 pub const LIBFPTR_PARAM_CASHIER_NAME: i32 = 1021;
 pub const LIBFPTR_PARAM_CASHIER_VATIN: i32 = 1203;
